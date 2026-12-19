@@ -9,7 +9,22 @@ __pycache__/
 DB_project_handoff_backup_2026-12-18/
 Entity_review/
 setup_guide/
-# lecture extracts and the course spec (course material, not ours to publish)
-rules/
+# the course spec PDF
 DB_project_handoff/spec/
 node_modules/
+# stale review rounds and old context files (kept on the author's machine, not needed by the team or its AI)
+review/verified*.md
+review/srs.md
+review/mapping.md
+review/normalization.md
+review/erd-a.md
+review/erd-b.md
+review/codex review.md
+review/expectations.md
+review/fix_plan.md
+review/fixlog_*.md
+review/STATUS_2026-12-18.md
+DB_project_handoff/plms/team/PLMS_CONTEXT_2026-12-18.md
+DB_project_handoff/plms/team/README_what_each_file_is.txt
+DB_project_handoff/plms/team/archive/
+DB_project_handoff/plms/r1/R1_changes_v1.1.md

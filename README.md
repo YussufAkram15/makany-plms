@@ -92,8 +92,9 @@ All documents are PDFs (the `.docx` sources sit next to them). Paths are relativ
 ├── CLAUDE.md                  short team instructions for you and your AI assistant (read first)
 ├── requirements.txt           Python packages
 ├── db-on.sh / db-off.sh       start / stop the Oracle container
-├── review/                    reviews, the work rules (WORKFLOW.md) and the findings of the independent review rounds
-│   └── swarm/                 the latest independent reviews with a resolution table at the end of each
+├── rules/                     the course rules (what the instructor expects), one file per part: erd.md, mapping.md, sql.md, ...
+├── review/                    work rules (WORKFLOW.md), the TA questions (report.md) and the status of the latest fix rounds
+│   └── swarm/                 the independent reviews, each with a resolution table at the end
 └── DB_project_handoff/plms/
     ├── decisions.md           every design decision, with its reason and date
     ├── README_database.md     build order of the SQL scripts
@@ -104,7 +105,7 @@ All documents are PDFs (the `.docx` sources sit next to them). Paths are relativ
     ├── r3/                    sql/ (00 to 05), mapping and dictionary documents, screens/, build/
     ├── r4/                    sql/R4_reports.sql, sqldeveloper/ (output screenshots), build/
     ├── bonus/                 sql/ (06 to 12), gui/ (staff app and kiosk), screens/, build/
-    └── team/                  context files (CONTEXT_FULL.md, PROJECT_CONTEXT.md) and archive/
+    └── team/                  context files (CONTEXT_FULL.md, PROJECT_CONTEXT.md)
 ```
 
 ---
@@ -336,8 +337,9 @@ The independent reviews and the resolution of every finding are in [`review/swar
 This repository is meant to be worked on together with an AI coding assistant. Give it the following, in this order:
 
 1. **`CLAUDE.md`** (short team instructions: scope, source of truth, rules of work). Claude Code loads it automatically when you open the repository root, so the rest is read only when the task needs it.
-2. On demand: **`DB_project_handoff/plms/decisions.md`** (every design decision), **`DB_project_handoff/plms/team/PROJECT_CONTEXT.md`** (table list, rules, fee formula, reports) and **`DB_project_handoff/plms/team/CONTEXT_FULL.md`** (the long version of the context).
-3. The part you want help with: for example `r4/build/reports_def.py` for a report, `r2/build/model.py` for the model.
+2. The course rules in **`rules/`**: `rules/README.md` is the index; open only the file for your part (for example `erd.md` for the ERD). They are what the instructor expects, so your assistant follows the same rules as the team.
+3. On demand: **`DB_project_handoff/plms/decisions.md`** (every design decision), **`DB_project_handoff/plms/team/PROJECT_CONTEXT.md`** (table list, rules, fee formula, reports) and **`DB_project_handoff/plms/team/CONTEXT_FULL.md`** (the long version of the context).
+4. The part you want help with: for example `r4/build/reports_def.py` for a report, `r2/build/model.py` for the model.
 
 These files exist so that you and your assistant can catch up with the project quickly. Personal preferences of the author (how replies are signed, language, and so on) are not in the repository: set your own in `~/.claude/CLAUDE.md`.
 

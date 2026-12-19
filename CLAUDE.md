@@ -21,6 +21,7 @@ Oracle schema `PARKING` (78 tables, 433 columns, 132 FKs, 27 business rules R01-
 - Oracle SQL only. Identifiers at most 30 characters. No MySQL or PostgreSQL syntax.
 
 ## Conventions
+- Follow the course rules in `rules/` (what the instructor expects for requirements, ERD, mapping, normalization, SQL, relational algebra). Start with `rules/README.md` and open only the file for your task.
 - Egyptian and Saudi sample data (EGP, SAR). Times shown in 12-hour format (8:00 AM).
 - Documents are named `Makany_...`; the abbreviation `PLMS` and the schema `PARKING` stay in code.
 - Explain the why and the alternative for each design choice: every member must defend the design.
@@ -29,6 +30,7 @@ Oracle schema `PARKING` (78 tables, 433 columns, 132 FKs, 27 business rules R01-
 ## Read next, only when the task needs it
 | File | When |
 |---|---|
+| `rules/README.md` | index of the course rules; then `erd.md`, `mapping.md`, `normalization.md`, `sql.md`, `relational_algebra.md`, `schema_constraints.md`, `requirements.md`, `bonus.md` |
 | `H/team/CONTEXT_FULL.md` | long version of this file: status table, decisions summary, lecture rules |
 | `H/team/PROJECT_CONTEXT.md` | table list by group, XOR rules, triggers, fee formula, reports |
 | `H/README_database.md` | build order of the SQL scripts |
