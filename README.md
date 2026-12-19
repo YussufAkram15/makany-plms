@@ -378,6 +378,7 @@ These files exist so that you and your assistant can catch up with the project q
 | Date-dependent reports are two hours off | The container runs on UTC. Set it to Cairo time (section 6, step 1). |
 | `sql: command not found` in the scripts | Set `SQLCL=/path/to/sqlcl/bin/sql`. |
 | GUI does not start (`No module named tkinter`) | `sudo apt install python3-tk`. |
+| Windows: `.venv/bin/python: No such file` in `run_all_gates.sh` | The script defaults to the Linux venv path. In Git Bash run `export PY=python` (or `PY=.venv/Scripts/python`) first. |
 | `ModuleNotFoundError: describe` | Run `dictionary.py` without `-I` (it imports a sibling file). |
 
 ---
