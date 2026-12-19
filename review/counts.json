@@ -1,0 +1,44 @@
+{
+ "tables": 78,
+ "columns": 433,
+ "foreign_keys": 132,
+ "fk_kinds": {
+  "1:N": 116,
+  "ISA": 4,
+  "1:1": 12
+ },
+ "fk_on_delete": {
+  "NO ACTION": 120,
+  "CASCADE": 12
+ },
+ "composite_pk_tables": 11,
+ "entity_types": 71,
+ "relationship_types": 121,
+ "mn_relationships": 3,
+ "one_to_one_relationships": 12,
+ "one_to_n_relationships": 106,
+ "recursive_relationships": 3,
+ "weak_entities": 4,
+ "identifying_relationships": 4,
+ "multivalued_attributes": 4,
+ "derived_attributes": 16,
+ "derived_on_entity_types": 15,
+ "specializations": 1,
+ "subclasses": 4,
+ "total_participation_ends": 87,
+ "step4_nonrecursive_1N": 100,
+ "step4_N_side_total": 69,
+ "step4_N_side_partial": 31,
+ "arcs": {
+  "exactly_one": 8,
+  "at_least_one": 1,
+  "at_most_one": 3
+ },
+ "arcs_total": 12,
+ "rules": 27,
+ "function_based_indexes": 6,
+ "check_constraints": 125,
+ "unique_constraints": 57,
+ "er_pages": 12,
+ "source": "model.json + er_conceptual.json, 18 Dec 2026 (R2 v2)"
+}

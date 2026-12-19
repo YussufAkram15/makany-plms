@@ -1,0 +1,15 @@
+# secrets and local machine state
+.env
+.venv/
+.claude/
+__pycache__/
+*.pyc
+.DS_Store
+# old copies and superseded material
+DB_project_handoff_backup_2026-12-18/
+Entity_review/
+setup_guide/
+# lecture extracts and the course spec (course material, not ours to publish)
+rules/
+DB_project_handoff/spec/
+node_modules/

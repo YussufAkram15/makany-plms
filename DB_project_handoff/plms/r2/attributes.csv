@@ -1,0 +1,434 @@
+group,entity,attribute,oracle_type,PK,FK_to,NOT_NULL,UNIQUE,default,on_delete,trace
+A. Company and geography,PARKING_OPERATOR,parking_operator_id,NUMBER(10),Y,,Y,,,,FR-01
+A. Company and geography,PARKING_OPERATOR,operator_name,VARCHAR2(100),,,Y,Y,,,FR-01
+A. Company and geography,PARKING_OPERATOR,tax_reg_no,VARCHAR2(30),,,,Y,,,FR-01
+A. Company and geography,PARKING_OPERATOR,country_id,NUMBER(10),,COUNTRY,Y,,,NO ACTION,FR-01
+A. Company and geography,PARKING_OPERATOR,head_office_id,NUMBER(10),,PARKING_OPERATOR,,,,NO ACTION,FR-01
+A. Company and geography,PARKING_OPERATOR,email,VARCHAR2(100),,,,,,,FR-01
+A. Company and geography,OPERATOR_PHONE,parking_operator_id,NUMBER(10),Y,PARKING_OPERATOR,Y,,,CASCADE,FR-01
+A. Company and geography,OPERATOR_PHONE,phone_number,VARCHAR2(20),Y,,Y,,,,FR-01
+A. Company and geography,CURRENCY,currency_id,NUMBER(10),Y,,Y,,,,FR-02
+A. Company and geography,CURRENCY,currency_code,CHAR(3),,,Y,Y,,,FR-02
+A. Company and geography,CURRENCY,currency_name,VARCHAR2(40),,,Y,,,,FR-02
+A. Company and geography,CURRENCY,symbol,VARCHAR2(5),,,,,,,FR-02
+A. Company and geography,COUNTRY,country_id,NUMBER(10),Y,,Y,,,,FR-02
+A. Company and geography,COUNTRY,country_name,VARCHAR2(60),,,Y,Y,,,FR-02
+A. Company and geography,COUNTRY,iso_code,CHAR(2),,,Y,Y,,,FR-02
+A. Company and geography,COUNTRY,currency_id,NUMBER(10),,CURRENCY,Y,,,NO ACTION,FR-02
+A. Company and geography,EXCHANGE_RATE,exchange_rate_id,NUMBER(10),Y,,Y,,,,FR-03
+A. Company and geography,EXCHANGE_RATE,from_currency_id,NUMBER(10),,CURRENCY,Y,,,NO ACTION,FR-03
+A. Company and geography,EXCHANGE_RATE,to_currency_id,NUMBER(10),,CURRENCY,Y,,,NO ACTION,FR-03
+A. Company and geography,EXCHANGE_RATE,rate_date,DATE,,,Y,,,,FR-03
+A. Company and geography,EXCHANGE_RATE,rate,"NUMBER(18,6)",,,Y,,,,FR-03
+A. Company and geography,CITY,city_id,NUMBER(10),Y,,Y,,,,FR-02
+A. Company and geography,CITY,country_id,NUMBER(10),,COUNTRY,Y,,,NO ACTION,FR-02
+A. Company and geography,CITY,city_name,VARCHAR2(60),,,Y,,,,FR-02
+A. Company and geography,CITY,timezone_name,VARCHAR2(40),,,Y,,,,"FR-02, NFR-06"
+A. Company and geography,DISTRICT,district_id,NUMBER(10),Y,,Y,,,,FR-02
+A. Company and geography,DISTRICT,city_id,NUMBER(10),,CITY,Y,,,NO ACTION,FR-02
+A. Company and geography,DISTRICT,district_name,VARCHAR2(60),,,Y,,,,FR-02
+A. Company and geography,DISTRICT,demand_level,VARCHAR2(10),,,Y,,,,FR-05
+A. Company and geography,TAX,tax_id,NUMBER(10),Y,,Y,,,,FR-04
+A. Company and geography,TAX,country_id,NUMBER(10),,COUNTRY,Y,,,NO ACTION,FR-04
+A. Company and geography,TAX,tax_name,VARCHAR2(40),,,Y,,,,FR-04
+A. Company and geography,TAX,tax_rate,"NUMBER(5,2)",,,Y,,,,FR-04
+A. Company and geography,TAX,valid_from,DATE,,,Y,,,,FR-04
+A. Company and geography,TAX,valid_to,DATE,,,,,,,FR-04
+B. Facility,PARKING_LOT,parking_lot_id,NUMBER(10),Y,,Y,,,,FR-06
+B. Facility,PARKING_LOT,parking_operator_id,NUMBER(10),,PARKING_OPERATOR,Y,,,NO ACTION,FR-06
+B. Facility,PARKING_LOT,district_id,NUMBER(10),,DISTRICT,Y,,,NO ACTION,FR-06
+B. Facility,PARKING_LOT,lot_name,VARCHAR2(80),,,Y,,,,FR-06
+B. Facility,PARKING_LOT,address,VARCHAR2(200),,,Y,,,,FR-06
+B. Facility,PARKING_LOT,lot_status,VARCHAR2(12),,,Y,,'ACTIVE',,FR-06
+B. Facility,OPERATING_HOURS,parking_lot_id,NUMBER(10),Y,PARKING_LOT,Y,,,CASCADE,FR-07
+B. Facility,OPERATING_HOURS,weekday,NUMBER(1),Y,,Y,,,,FR-07
+B. Facility,OPERATING_HOURS,open_minute,NUMBER(4),,,Y,,,,FR-07
+B. Facility,OPERATING_HOURS,close_minute,NUMBER(4),,,Y,,,,FR-07
+B. Facility,PARKING_LEVEL,parking_level_id,NUMBER(10),Y,,Y,,,,FR-08
+B. Facility,PARKING_LEVEL,parking_lot_id,NUMBER(10),,PARKING_LOT,Y,,,NO ACTION,FR-08
+B. Facility,PARKING_LEVEL,level_number,NUMBER(3),,,Y,,,,FR-08
+B. Facility,PARKING_LEVEL,level_name,VARCHAR2(30),,,,,,,FR-08
+B. Facility,PARKING_ZONE,parking_zone_id,NUMBER(10),Y,,Y,,,,FR-08
+B. Facility,PARKING_ZONE,parking_level_id,NUMBER(10),,PARKING_LEVEL,Y,,,NO ACTION,FR-08
+B. Facility,PARKING_ZONE,zone_code,VARCHAR2(10),,,Y,,,,FR-08
+B. Facility,PARKING_ZONE,zone_name,VARCHAR2(40),,,,,,,FR-08
+B. Facility,SPACE_TYPE,space_type_id,NUMBER(10),Y,,Y,,,,FR-09
+B. Facility,SPACE_TYPE,type_name,VARCHAR2(20),,,Y,Y,,,FR-09
+B. Facility,SPACE_TYPE,price_multiplier,"NUMBER(4,2)",,,Y,,,,"FR-09, BR-01"
+B. Facility,PARKING_SPACE,parking_space_id,NUMBER(10),Y,,Y,,,,FR-08
+B. Facility,PARKING_SPACE,parking_zone_id,NUMBER(10),,PARKING_ZONE,Y,,,NO ACTION,FR-08
+B. Facility,PARKING_SPACE,space_type_id,NUMBER(10),,SPACE_TYPE,Y,,,NO ACTION,FR-09
+B. Facility,PARKING_SPACE,space_number,VARCHAR2(10),,,Y,,,,FR-08
+B. Facility,PARKING_SPACE,space_status,VARCHAR2(15),,,Y,,'AVAILABLE',,"FR-11, BR-05"
+B. Facility,GATE,gate_id,NUMBER(10),Y,,Y,,,,FR-10
+B. Facility,GATE,parking_lot_id,NUMBER(10),,PARKING_LOT,Y,,,NO ACTION,FR-10
+B. Facility,GATE,gate_name,VARCHAR2(30),,,Y,,,,FR-10
+B. Facility,GATE,gate_direction,VARCHAR2(5),,,Y,,,,FR-10
+B. Facility,SPACE_BLOCK,space_block_id,NUMBER(10),Y,,Y,,,,FR-13
+B. Facility,SPACE_BLOCK,parking_space_id,NUMBER(10),,PARKING_SPACE,Y,,,NO ACTION,FR-13
+B. Facility,SPACE_BLOCK,block_reason,VARCHAR2(12),,,Y,,,,FR-13
+B. Facility,SPACE_BLOCK,start_time,TIMESTAMP,,,Y,,,,FR-13
+B. Facility,SPACE_BLOCK,end_time,TIMESTAMP,,,Y,,,,FR-13
+B. Facility,SPACE_BLOCK,notes,VARCHAR2(200),,,,,,,FR-13
+B. Facility,AMENITY,amenity_id,NUMBER(10),Y,,Y,,,,FR-15
+B. Facility,AMENITY,amenity_name,VARCHAR2(40),,,Y,Y,,,FR-15
+B. Facility,AMENITY,description,VARCHAR2(200),,,,,,,FR-15
+B. Facility,LOT_AMENITY,parking_lot_id,NUMBER(10),Y,PARKING_LOT,Y,,,NO ACTION,FR-15
+B. Facility,LOT_AMENITY,amenity_id,NUMBER(10),Y,AMENITY,Y,,,NO ACTION,FR-15
+C. Devices and maintenance,DEVICE,device_id,NUMBER(10),Y,,Y,,,,FR-16
+C. Devices and maintenance,DEVICE,parking_lot_id,NUMBER(10),,PARKING_LOT,Y,,,NO ACTION,FR-16
+C. Devices and maintenance,DEVICE,device_kind,VARCHAR2(12),,,Y,,,,FR-16
+C. Devices and maintenance,DEVICE,serial_number,VARCHAR2(40),,,Y,Y,,,FR-16
+C. Devices and maintenance,DEVICE,manufacturer,VARCHAR2(40),,,,,,,FR-16
+C. Devices and maintenance,DEVICE,install_date,DATE,,,Y,,,,FR-16
+C. Devices and maintenance,DEVICE,device_status,VARCHAR2(10),,,Y,,'ACTIVE',,FR-16
+C. Devices and maintenance,CAMERA,device_id,NUMBER(10),Y,DEVICE,Y,,,CASCADE,FR-16
+C. Devices and maintenance,CAMERA,gate_id,NUMBER(10),,GATE,,,,NO ACTION,FR-17
+C. Devices and maintenance,CAMERA,camera_purpose,VARCHAR2(5),,,Y,,,,FR-16
+C. Devices and maintenance,PAYMENT_KIOSK,device_id,NUMBER(10),Y,DEVICE,Y,,,CASCADE,FR-16
+C. Devices and maintenance,PAYMENT_KIOSK,accepts_cash,CHAR(1),,,Y,,,,FR-58
+C. Devices and maintenance,PAYMENT_KIOSK,accepts_card,CHAR(1),,,Y,,,,FR-16
+C. Devices and maintenance,EV_CHARGER,device_id,NUMBER(10),Y,DEVICE,Y,,,CASCADE,FR-16
+C. Devices and maintenance,EV_CHARGER,parking_space_id,NUMBER(10),,PARKING_SPACE,Y,Y,,NO ACTION,"FR-16, FR-21"
+C. Devices and maintenance,EV_CHARGER,connector_type,VARCHAR2(10),,,Y,,,,FR-21
+C. Devices and maintenance,EV_CHARGER,max_power_kw,"NUMBER(5,1)",,,Y,,,,FR-21
+C. Devices and maintenance,EV_CHARGER,price_per_kwh,"NUMBER(6,3)",,,Y,,,,FR-21
+C. Devices and maintenance,SENSOR,device_id,NUMBER(10),Y,DEVICE,Y,,,CASCADE,FR-16
+C. Devices and maintenance,SENSOR,parking_space_id,NUMBER(10),,PARKING_SPACE,Y,Y,,NO ACTION,FR-12
+C. Devices and maintenance,SENSOR,sensor_tech,VARCHAR2(12),,,Y,,,,FR-16
+C. Devices and maintenance,CHARGING_SESSION,charging_session_id,NUMBER(10),Y,,Y,,,,FR-21
+C. Devices and maintenance,CHARGING_SESSION,parking_session_id,NUMBER(10),,PARKING_SESSION,Y,,,NO ACTION,"FR-21, BR-02"
+C. Devices and maintenance,CHARGING_SESSION,device_id,NUMBER(10),,EV_CHARGER,Y,,,NO ACTION,FR-21
+C. Devices and maintenance,CHARGING_SESSION,start_time,TIMESTAMP,,,Y,,,,FR-21
+C. Devices and maintenance,CHARGING_SESSION,end_time,TIMESTAMP,,,,,,,FR-21
+C. Devices and maintenance,CHARGING_SESSION,energy_kwh,"NUMBER(7,2)",,,,,,,FR-21
+C. Devices and maintenance,CHARGING_SESSION,charging_cost,"NUMBER(10,2)",,,,,,,"FR-21, BR-04"
+C. Devices and maintenance,PLATE_RECOGNITION_EVENT,plate_recognition_event_id,NUMBER(10),Y,,Y,,,,FR-17
+C. Devices and maintenance,PLATE_RECOGNITION_EVENT,device_id,NUMBER(10),,CAMERA,Y,,,NO ACTION,FR-17
+C. Devices and maintenance,PLATE_RECOGNITION_EVENT,parking_session_id,NUMBER(10),,PARKING_SESSION,,Y,,NO ACTION,FR-17
+C. Devices and maintenance,PLATE_RECOGNITION_EVENT,event_time,TIMESTAMP,,,Y,,,,FR-17
+C. Devices and maintenance,PLATE_RECOGNITION_EVENT,plate_read,VARCHAR2(15),,,Y,,,,FR-17
+C. Devices and maintenance,PLATE_RECOGNITION_EVENT,direction,VARCHAR2(3),,,Y,,,,FR-17
+C. Devices and maintenance,PLATE_RECOGNITION_EVENT,confidence,"NUMBER(5,2)",,,,,,,FR-17
+C. Devices and maintenance,GATE_OVERRIDE,gate_override_id,NUMBER(10),Y,,Y,,,,FR-22
+C. Devices and maintenance,GATE_OVERRIDE,gate_id,NUMBER(10),,GATE,Y,,,NO ACTION,FR-22
+C. Devices and maintenance,GATE_OVERRIDE,employee_id,NUMBER(10),,EMPLOYEE,Y,,,NO ACTION,FR-22
+C. Devices and maintenance,GATE_OVERRIDE,parking_session_id,NUMBER(10),,PARKING_SESSION,,,,NO ACTION,FR-22
+C. Devices and maintenance,GATE_OVERRIDE,override_time,TIMESTAMP,,,Y,,,,FR-22
+C. Devices and maintenance,GATE_OVERRIDE,override_type,VARCHAR2(12),,,Y,,,,FR-22
+C. Devices and maintenance,GATE_OVERRIDE,reason,VARCHAR2(200),,,Y,,,,FR-22
+C. Devices and maintenance,MAINTENANCE_TASK,maintenance_task_id,NUMBER(10),Y,,Y,,,,FR-18
+C. Devices and maintenance,MAINTENANCE_TASK,device_id,NUMBER(10),,DEVICE,,,,NO ACTION,FR-18
+C. Devices and maintenance,MAINTENANCE_TASK,parking_space_id,NUMBER(10),,PARKING_SPACE,,,,NO ACTION,FR-18
+C. Devices and maintenance,MAINTENANCE_TASK,description,VARCHAR2(200),,,Y,,,,FR-18
+C. Devices and maintenance,MAINTENANCE_TASK,priority,VARCHAR2(6),,,Y,,,,FR-18
+C. Devices and maintenance,MAINTENANCE_TASK,reported_at,TIMESTAMP,,,Y,,,,FR-18
+C. Devices and maintenance,MAINTENANCE_TASK,task_status,VARCHAR2(11),,,Y,,'OPEN',,"FR-18, 5.2"
+C. Devices and maintenance,MAINTENANCE_LOG,maintenance_log_id,NUMBER(10),Y,,Y,,,,FR-19
+C. Devices and maintenance,MAINTENANCE_LOG,maintenance_task_id,NUMBER(10),,MAINTENANCE_TASK,Y,,,NO ACTION,FR-19
+C. Devices and maintenance,MAINTENANCE_LOG,employee_id,NUMBER(10),,EMPLOYEE,Y,,,NO ACTION,FR-19
+C. Devices and maintenance,MAINTENANCE_LOG,visit_time,TIMESTAMP,,,Y,,,,"FR-19, FR-20"
+C. Devices and maintenance,MAINTENANCE_LOG,work_done,VARCHAR2(300),,,Y,,,,FR-19
+C. Devices and maintenance,MAINTENANCE_LOG,cost,"NUMBER(10,2)",,,,,,,FR-19
+D. People,CUSTOMER,customer_id,NUMBER(10),Y,,Y,,,,FR-23
+D. People,CUSTOMER,first_name,VARCHAR2(40),,,Y,,,,FR-23
+D. People,CUSTOMER,last_name,VARCHAR2(40),,,Y,,,,FR-23
+D. People,CUSTOMER,national_id,VARCHAR2(14),,,,Y,,,FR-23
+D. People,CUSTOMER,email,VARCHAR2(100),,,,Y,,,FR-23
+D. People,CUSTOMER,registered_at,DATE,,,Y,,SYSDATE,,FR-23
+D. People,CUSTOMER_PHONE,customer_id,NUMBER(10),Y,CUSTOMER,Y,,,CASCADE,FR-23
+D. People,CUSTOMER_PHONE,phone_number,VARCHAR2(20),Y,,Y,,,,FR-23
+D. People,CORPORATE_ACCOUNT,corporate_account_id,NUMBER(10),Y,,Y,,,,FR-30
+D. People,CORPORATE_ACCOUNT,country_id,NUMBER(10),,COUNTRY,Y,,,NO ACTION,FR-30
+D. People,CORPORATE_ACCOUNT,company_name,VARCHAR2(100),,,Y,,,,FR-30
+D. People,CORPORATE_ACCOUNT,tax_reg_no,VARCHAR2(30),,,,Y,,,FR-30
+D. People,CORPORATE_ACCOUNT,contact_name,VARCHAR2(80),,,,,,,FR-30
+D. People,CORPORATE_ACCOUNT,contact_phone,VARCHAR2(20),,,,,,,FR-30
+D. People,CORPORATE_ALLOCATION,corporate_allocation_id,NUMBER(10),Y,,Y,,,,FR-30
+D. People,CORPORATE_ALLOCATION,corporate_account_id,NUMBER(10),,CORPORATE_ACCOUNT,Y,,,NO ACTION,FR-30
+D. People,CORPORATE_ALLOCATION,parking_lot_id,NUMBER(10),,PARKING_LOT,Y,,,NO ACTION,FR-30
+D. People,CORPORATE_ALLOCATION,space_quota,NUMBER(4),,,Y,,,,"FR-30, BR-12"
+D. People,CORPORATE_ALLOCATION,monthly_fee,"NUMBER(10,2)",,,Y,,,,FR-30
+D. People,CORPORATE_ALLOCATION,overflow_allowed,CHAR(1),,,Y,,'N',,"FR-30, BR-12"
+D. People,CORPORATE_ALLOCATION,start_date,DATE,,,Y,,,,FR-30
+D. People,CORPORATE_ALLOCATION,end_date,DATE,,,,,,,FR-30
+D. People,EMPLOYEE,employee_id,NUMBER(10),Y,,Y,,,,FR-24
+D. People,EMPLOYEE,first_name,VARCHAR2(40),,,Y,,,,FR-24
+D. People,EMPLOYEE,last_name,VARCHAR2(40),,,Y,,,,FR-24
+D. People,EMPLOYEE,national_id,VARCHAR2(14),,,,Y,,,FR-24
+D. People,EMPLOYEE,job_role,VARCHAR2(12),,,Y,,,,"FR-24, 8"
+D. People,EMPLOYEE,phone,VARCHAR2(20),,,,,,,FR-24
+D. People,EMPLOYEE,email,VARCHAR2(100),,,,Y,,,FR-24
+D. People,EMPLOYEE,hire_date,DATE,,,Y,,,,FR-24
+D. People,EMPLOYEE,supervisor_id,NUMBER(10),,EMPLOYEE,,,,NO ACTION,FR-24
+D. People,EMPLOYEE,parking_lot_id,NUMBER(10),,PARKING_LOT,,,,NO ACTION,FR-24
+D. People,SHIFT,shift_id,NUMBER(10),Y,,Y,,,,FR-25
+D. People,SHIFT,shift_name,VARCHAR2(20),,,Y,Y,,,FR-25
+D. People,SHIFT,start_minute,NUMBER(4),,,Y,,,,FR-25
+D. People,SHIFT,end_minute,NUMBER(4),,,Y,,,,FR-25
+D. People,EMPLOYEE_SHIFT,employee_shift_id,NUMBER(10),Y,,Y,,,,FR-25
+D. People,EMPLOYEE_SHIFT,employee_id,NUMBER(10),,EMPLOYEE,Y,,,NO ACTION,FR-25
+D. People,EMPLOYEE_SHIFT,shift_id,NUMBER(10),,SHIFT,Y,,,NO ACTION,FR-25
+D. People,EMPLOYEE_SHIFT,shift_date,DATE,,,Y,,,,FR-25
+D. People,BLACKLIST,blacklist_id,NUMBER(10),Y,,Y,,,,FR-27
+D. People,BLACKLIST,vehicle_id,NUMBER(10),,VEHICLE,,,,NO ACTION,"FR-27, BR-10"
+D. People,BLACKLIST,customer_id,NUMBER(10),,CUSTOMER,,,,NO ACTION,"FR-27, BR-10"
+D. People,BLACKLIST,employee_id,NUMBER(10),,EMPLOYEE,Y,,,NO ACTION,FR-27
+D. People,BLACKLIST,reason,VARCHAR2(200),,,Y,,,,FR-27
+D. People,BLACKLIST,added_at,TIMESTAMP,,,Y,,,,FR-27
+D. People,BLACKLIST,lifted_at,TIMESTAMP,,,,,,,"FR-27, FR-44"
+D. People,USER_ACCOUNT,user_account_id,NUMBER(10),Y,,Y,,,,FR-26
+D. People,USER_ACCOUNT,username,VARCHAR2(50),,,Y,Y,,,FR-26
+D. People,USER_ACCOUNT,password_hash,VARCHAR2(128),,,Y,,,,NFR-04
+D. People,USER_ACCOUNT,employee_id,NUMBER(10),,EMPLOYEE,,Y,,NO ACTION,FR-26
+D. People,USER_ACCOUNT,customer_id,NUMBER(10),,CUSTOMER,,Y,,NO ACTION,FR-26
+D. People,USER_ACCOUNT,account_status,VARCHAR2(8),,,Y,,'ACTIVE',,FR-26
+D. People,USER_ACCOUNT,created_at,TIMESTAMP,,,Y,,,,FR-26
+D. People,USER_ACCOUNT,last_login_at,TIMESTAMP,,,,,,,FR-26
+E. Vehicles,VEHICLE_TYPE,vehicle_type_id,NUMBER(10),Y,,Y,,,,FR-31
+E. Vehicles,VEHICLE_TYPE,type_name,VARCHAR2(20),,,Y,Y,,,FR-31
+E. Vehicles,VEHICLE_MODEL,vehicle_model_id,NUMBER(10),Y,,Y,,,,FR-31
+E. Vehicles,VEHICLE_MODEL,vehicle_type_id,NUMBER(10),,VEHICLE_TYPE,Y,,,NO ACTION,FR-31
+E. Vehicles,VEHICLE_MODEL,make,VARCHAR2(30),,,Y,,,,FR-31
+E. Vehicles,VEHICLE_MODEL,model_name,VARCHAR2(40),,,Y,,,,FR-31
+E. Vehicles,VEHICLE_MODEL,length_cm,NUMBER(4),,,,,,,FR-31
+E. Vehicles,VEHICLE_MODEL,width_cm,NUMBER(4),,,,,,,FR-31
+E. Vehicles,VEHICLE_MODEL,height_cm,NUMBER(4),,,,,,,FR-31
+E. Vehicles,VEHICLE,vehicle_id,NUMBER(10),Y,,Y,,,,FR-32
+E. Vehicles,VEHICLE,vehicle_model_id,NUMBER(10),,VEHICLE_MODEL,Y,,,NO ACTION,FR-32
+E. Vehicles,VEHICLE,country_id,NUMBER(10),,COUNTRY,Y,,,NO ACTION,FR-32
+E. Vehicles,VEHICLE,plate_number,VARCHAR2(15),,,Y,,,,FR-32
+E. Vehicles,VEHICLE,color,VARCHAR2(20),,,,,,,FR-32
+E. Vehicles,CUSTOMER_VEHICLE,customer_vehicle_id,NUMBER(10),Y,,Y,,,,FR-33
+E. Vehicles,CUSTOMER_VEHICLE,customer_id,NUMBER(10),,CUSTOMER,Y,,,NO ACTION,FR-33
+E. Vehicles,CUSTOMER_VEHICLE,vehicle_id,NUMBER(10),,VEHICLE,Y,,,NO ACTION,FR-33
+E. Vehicles,CUSTOMER_VEHICLE,start_date,DATE,,,Y,,,,FR-33
+E. Vehicles,CUSTOMER_VEHICLE,end_date,DATE,,,,,,,FR-33
+F. Sessions and tickets,PARKING_SESSION,parking_session_id,NUMBER(10),Y,,Y,,,,FR-40
+F. Sessions and tickets,PARKING_SESSION,vehicle_id,NUMBER(10),,VEHICLE,Y,,,NO ACTION,FR-40
+F. Sessions and tickets,PARKING_SESSION,parking_space_id,NUMBER(10),,PARKING_SPACE,Y,,,NO ACTION,FR-40
+F. Sessions and tickets,PARKING_SESSION,tariff_id,NUMBER(10),,TARIFF,Y,,,NO ACTION,"FR-40, BR-14"
+F. Sessions and tickets,PARKING_SESSION,reservation_id,NUMBER(10),,RESERVATION,,Y,,NO ACTION,FR-48
+F. Sessions and tickets,PARKING_SESSION,monthly_permit_id,NUMBER(10),,MONTHLY_PERMIT,,,,NO ACTION,"FR-41, BR-09"
+F. Sessions and tickets,PARKING_SESSION,entry_time,TIMESTAMP,,,Y,,,,FR-40
+F. Sessions and tickets,PARKING_SESSION,exit_time,TIMESTAMP,,,,,,,FR-45
+F. Sessions and tickets,TICKET,ticket_id,NUMBER(10),Y,,Y,,,,FR-41
+F. Sessions and tickets,TICKET,parking_session_id,NUMBER(10),,PARKING_SESSION,Y,Y,,NO ACTION,FR-41
+F. Sessions and tickets,TICKET,ticket_number,VARCHAR2(20),,,Y,Y,,,FR-41
+F. Sessions and tickets,TICKET,ticket_status,VARCHAR2(6),,,Y,,'ACTIVE',,FR-41
+F. Sessions and tickets,LOST_TICKET_REPORT,lost_ticket_report_id,NUMBER(10),Y,,Y,,,,FR-43
+F. Sessions and tickets,LOST_TICKET_REPORT,ticket_id,NUMBER(10),,TICKET,Y,Y,,NO ACTION,FR-43
+F. Sessions and tickets,LOST_TICKET_REPORT,employee_id,NUMBER(10),,EMPLOYEE,Y,,,NO ACTION,FR-43
+F. Sessions and tickets,LOST_TICKET_REPORT,reported_at,TIMESTAMP,,,Y,,,,FR-43
+F. Sessions and tickets,LOST_TICKET_REPORT,penalty_amount,"NUMBER(10,2)",,,Y,,,,"FR-43, BR-02"
+F. Sessions and tickets,LOST_TICKET_REPORT,verification_note,VARCHAR2(200),,,,,,,FR-43
+F. Sessions and tickets,VALET_REQUEST,valet_request_id,NUMBER(10),Y,,Y,,,,FR-42
+F. Sessions and tickets,VALET_REQUEST,parking_session_id,NUMBER(10),,PARKING_SESSION,Y,Y,,NO ACTION,FR-42
+F. Sessions and tickets,VALET_REQUEST,employee_id,NUMBER(10),,EMPLOYEE,Y,,,NO ACTION,FR-42
+F. Sessions and tickets,VALET_REQUEST,key_tag_no,VARCHAR2(10),,,Y,,,,FR-42
+F. Sessions and tickets,VALET_REQUEST,requested_at,TIMESTAMP,,,Y,,,,FR-42
+F. Sessions and tickets,VALET_REQUEST,returned_at,TIMESTAMP,,,,,,,FR-42
+F. Sessions and tickets,VALET_REQUEST,valet_fee,"NUMBER(10,2)",,,Y,,,,"FR-42, BR-02"
+F. Sessions and tickets,SPACE_OCCUPANCY_LOG,space_occupancy_log_id,NUMBER(10),Y,,Y,,,,FR-12
+F. Sessions and tickets,SPACE_OCCUPANCY_LOG,parking_space_id,NUMBER(10),,PARKING_SPACE,Y,,,NO ACTION,FR-12
+F. Sessions and tickets,SPACE_OCCUPANCY_LOG,device_id,NUMBER(10),,SENSOR,,,,NO ACTION,FR-12
+F. Sessions and tickets,SPACE_OCCUPANCY_LOG,changed_at,TIMESTAMP,,,Y,,,,FR-12
+F. Sessions and tickets,SPACE_OCCUPANCY_LOG,new_status,VARCHAR2(15),,,Y,,,,"FR-11, FR-12"
+G. Pricing,TARIFF,tariff_id,NUMBER(10),Y,,Y,,,,FR-35
+G. Pricing,TARIFF,parking_zone_id,NUMBER(10),,PARKING_ZONE,Y,,,NO ACTION,"FR-35, BR-08"
+G. Pricing,TARIFF,tariff_name,VARCHAR2(40),,,Y,,,,FR-35
+G. Pricing,TARIFF,valid_from,DATE,,,Y,,,,FR-35
+G. Pricing,TARIFF,valid_to,DATE,,,,,,,FR-35
+G. Pricing,TARIFF,daily_max,"NUMBER(10,2)",,,Y,,,,"FR-35, BR-01"
+G. Pricing,TARIFF_RULE,tariff_id,NUMBER(10),Y,TARIFF,Y,,,CASCADE,FR-36
+G. Pricing,TARIFF_RULE,from_minute,NUMBER(4),Y,,Y,,,,FR-36
+G. Pricing,TARIFF_RULE,to_minute,NUMBER(4),,,Y,,,,FR-36
+G. Pricing,TARIFF_RULE,price,"NUMBER(10,2)",,,Y,,,,"FR-36, BR-01"
+G. Pricing,VEHICLE_TYPE_RATE,tariff_id,NUMBER(10),Y,TARIFF,Y,,,NO ACTION,FR-36
+G. Pricing,VEHICLE_TYPE_RATE,vehicle_type_id,NUMBER(10),Y,VEHICLE_TYPE,Y,,,NO ACTION,FR-36
+G. Pricing,VEHICLE_TYPE_RATE,multiplier,"NUMBER(4,2)",,,Y,,,,"FR-36, BR-01"
+G. Pricing,PEAK_PERIOD,peak_period_id,NUMBER(10),Y,,Y,,,,FR-37
+G. Pricing,PEAK_PERIOD,tariff_id,NUMBER(10),,TARIFF,Y,,,NO ACTION,FR-37
+G. Pricing,PEAK_PERIOD,weekday,NUMBER(1),,,Y,,,,FR-37
+G. Pricing,PEAK_PERIOD,start_minute,NUMBER(4),,,Y,,,,FR-37
+G. Pricing,PEAK_PERIOD,end_minute,NUMBER(4),,,Y,,,,FR-37
+G. Pricing,PEAK_PERIOD,surcharge_pct,"NUMBER(5,2)",,,Y,,,,"FR-37, BR-01, BR-13"
+G. Pricing,HOLIDAY,country_id,NUMBER(10),Y,COUNTRY,Y,,,CASCADE,FR-37
+G. Pricing,HOLIDAY,holiday_date,DATE,Y,,Y,,,,FR-37
+G. Pricing,HOLIDAY,holiday_name,VARCHAR2(60),,,Y,,,,FR-37
+G. Pricing,HOLIDAY,price_factor,"NUMBER(4,2)",,,Y,,1,,"FR-37, BR-01, BR-13"
+G. Pricing,SPECIAL_EVENT,special_event_id,NUMBER(10),Y,,Y,,,,FR-37
+G. Pricing,SPECIAL_EVENT,event_name,VARCHAR2(80),,,Y,,,,FR-37
+G. Pricing,SPECIAL_EVENT,start_time,TIMESTAMP,,,Y,,,,"FR-37, BR-14"
+G. Pricing,SPECIAL_EVENT,end_time,TIMESTAMP,,,Y,,,,"FR-37, BR-14"
+G. Pricing,SPECIAL_EVENT,organizer,VARCHAR2(80),,,,,,,FR-37
+G. Pricing,EVENT_ALLOCATION,special_event_id,NUMBER(10),Y,SPECIAL_EVENT,Y,,,NO ACTION,FR-38
+G. Pricing,EVENT_ALLOCATION,parking_lot_id,NUMBER(10),Y,PARKING_LOT,Y,,,NO ACTION,FR-38
+G. Pricing,EVENT_ALLOCATION,allocated_spaces,NUMBER(5),,,Y,,,,FR-38
+G. Pricing,EVENT_ALLOCATION,flat_rate,"NUMBER(10,2)",,,Y,,,,"FR-38, BR-01"
+G. Pricing,DISCOUNT,discount_id,NUMBER(10),Y,,Y,,,,FR-39
+G. Pricing,DISCOUNT,discount_name,VARCHAR2(60),,,Y,Y,,,FR-39
+G. Pricing,DISCOUNT,discount_percent,"NUMBER(5,2)",,,,,,,"FR-39, BR-11"
+G. Pricing,DISCOUNT,discount_amount,"NUMBER(10,2)",,,,,,,"FR-39, BR-11"
+G. Pricing,DISCOUNT,valid_from,DATE,,,Y,,,,FR-39
+G. Pricing,DISCOUNT,valid_to,DATE,,,,,,,FR-39
+G. Pricing,COUPON,coupon_id,NUMBER(10),Y,,Y,,,,FR-39
+G. Pricing,COUPON,discount_id,NUMBER(10),,DISCOUNT,Y,,,NO ACTION,FR-39
+G. Pricing,COUPON,coupon_code,VARCHAR2(20),,,Y,Y,,,FR-39
+G. Pricing,COUPON,max_uses,NUMBER(5),,,Y,,,,FR-39
+G. Pricing,COUPON,expiry_date,DATE,,,Y,,,,FR-39
+G. Pricing,MERCHANT,merchant_id,NUMBER(10),Y,,Y,,,,FR-34
+G. Pricing,MERCHANT,parking_lot_id,NUMBER(10),,PARKING_LOT,Y,,,NO ACTION,"FR-34, BR-07"
+G. Pricing,MERCHANT,merchant_name,VARCHAR2(80),,,Y,,,,FR-34
+G. Pricing,MERCHANT,contact_phone,VARCHAR2(20),,,,,,,FR-34
+G. Pricing,VALIDATION_VOUCHER,validation_voucher_id,NUMBER(10),Y,,Y,,,,FR-34
+G. Pricing,VALIDATION_VOUCHER,merchant_id,NUMBER(10),,MERCHANT,Y,,,NO ACTION,FR-34
+G. Pricing,VALIDATION_VOUCHER,parking_session_id,NUMBER(10),,PARKING_SESSION,,,,NO ACTION,"FR-34, BR-07"
+G. Pricing,VALIDATION_VOUCHER,voucher_code,VARCHAR2(20),,,Y,Y,,,FR-34
+G. Pricing,VALIDATION_VOUCHER,free_minutes,NUMBER(4),,,Y,,,,BR-01
+G. Pricing,VALIDATION_VOUCHER,issued_at,TIMESTAMP,,,Y,,,,FR-34
+H. Reservations and monthly parking,RESERVATION,reservation_id,NUMBER(10),Y,,Y,,,,FR-46
+H. Reservations and monthly parking,RESERVATION,customer_id,NUMBER(10),,CUSTOMER,Y,,,NO ACTION,FR-46
+H. Reservations and monthly parking,RESERVATION,vehicle_id,NUMBER(10),,VEHICLE,Y,,,NO ACTION,"FR-46, BR-01"
+H. Reservations and monthly parking,RESERVATION,parking_space_id,NUMBER(10),,PARKING_SPACE,Y,,,NO ACTION,"FR-46, BR-06"
+H. Reservations and monthly parking,RESERVATION,start_time,TIMESTAMP,,,Y,,,,FR-46
+H. Reservations and monthly parking,RESERVATION,end_time,TIMESTAMP,,,Y,,,,FR-46
+H. Reservations and monthly parking,RESERVATION,quoted_price,"NUMBER(10,2)",,,Y,,,,"FR-46, BR-04"
+H. Reservations and monthly parking,RESERVATION,booked_at,TIMESTAMP,,,Y,,,,FR-46
+H. Reservations and monthly parking,RESERVATION,cancelled_at,TIMESTAMP,,,,,,,FR-46
+H. Reservations and monthly parking,RESERVATION,cancel_reason,VARCHAR2(200),,,,,,,FR-46
+H. Reservations and monthly parking,RESERVATION,cancel_penalty,"NUMBER(10,2)",,,,,,,FR-46
+H. Reservations and monthly parking,SUBSCRIPTION_PLAN,subscription_plan_id,NUMBER(10),Y,,Y,,,,FR-49
+H. Reservations and monthly parking,SUBSCRIPTION_PLAN,parking_lot_id,NUMBER(10),,PARKING_LOT,Y,,,NO ACTION,FR-49
+H. Reservations and monthly parking,SUBSCRIPTION_PLAN,plan_name,VARCHAR2(60),,,Y,,,,FR-49
+H. Reservations and monthly parking,SUBSCRIPTION_PLAN,monthly_price,"NUMBER(10,2)",,,Y,,,,FR-49
+H. Reservations and monthly parking,SUBSCRIPTION_PLAN,max_permits,NUMBER(5),,,Y,,,,FR-51
+H. Reservations and monthly parking,SUBSCRIPTION_PLAN,max_vehicles,NUMBER(1),,,Y,,1,,BR-09
+H. Reservations and monthly parking,MONTHLY_PERMIT,monthly_permit_id,NUMBER(10),Y,,Y,,,,FR-49
+H. Reservations and monthly parking,MONTHLY_PERMIT,subscription_plan_id,NUMBER(10),,SUBSCRIPTION_PLAN,Y,,,NO ACTION,FR-49
+H. Reservations and monthly parking,MONTHLY_PERMIT,customer_id,NUMBER(10),,CUSTOMER,,,,NO ACTION,FR-49
+H. Reservations and monthly parking,MONTHLY_PERMIT,corporate_account_id,NUMBER(10),,CORPORATE_ACCOUNT,,,,NO ACTION,"FR-49, BR-12"
+H. Reservations and monthly parking,MONTHLY_PERMIT,start_date,DATE,,,Y,,,,FR-49
+H. Reservations and monthly parking,MONTHLY_PERMIT,end_date,DATE,,,Y,,,,FR-49
+H. Reservations and monthly parking,MONTHLY_PERMIT,permit_status,VARCHAR2(9),,,Y,,'ACTIVE',,"FR-49, 5.2"
+H. Reservations and monthly parking,PERMIT_VEHICLE,permit_vehicle_id,NUMBER(10),Y,,Y,,,,FR-50
+H. Reservations and monthly parking,PERMIT_VEHICLE,monthly_permit_id,NUMBER(10),,MONTHLY_PERMIT,Y,,,NO ACTION,FR-50
+H. Reservations and monthly parking,PERMIT_VEHICLE,vehicle_id,NUMBER(10),,VEHICLE,Y,,,NO ACTION,FR-50
+H. Reservations and monthly parking,PERMIT_VEHICLE,is_primary,CHAR(1),,,Y,,'N',,FR-50
+H. Reservations and monthly parking,PERMIT_VEHICLE,added_date,DATE,,,Y,,,,FR-50
+H. Reservations and monthly parking,PERMIT_VEHICLE,removed_date,DATE,,,,,,,FR-50
+H. Reservations and monthly parking,ACCESS_CREDENTIAL,access_credential_id,NUMBER(10),Y,,Y,,,,FR-28
+H. Reservations and monthly parking,ACCESS_CREDENTIAL,monthly_permit_id,NUMBER(10),,MONTHLY_PERMIT,Y,,,NO ACTION,FR-28
+H. Reservations and monthly parking,ACCESS_CREDENTIAL,replaces_credential_id,NUMBER(10),,ACCESS_CREDENTIAL,,Y,,NO ACTION,FR-29
+H. Reservations and monthly parking,ACCESS_CREDENTIAL,credential_type,VARCHAR2(4),,,Y,,,,FR-28
+H. Reservations and monthly parking,ACCESS_CREDENTIAL,serial_number,VARCHAR2(40),,,Y,Y,,,FR-28
+H. Reservations and monthly parking,ACCESS_CREDENTIAL,issued_date,DATE,,,Y,,,,FR-28
+H. Reservations and monthly parking,ACCESS_CREDENTIAL,expiry_date,DATE,,,Y,,,,FR-28
+H. Reservations and monthly parking,ACCESS_CREDENTIAL,credential_status,VARCHAR2(7),,,Y,,'ACTIVE',,FR-28
+H. Reservations and monthly parking,WAITLIST,waitlist_id,NUMBER(10),Y,,Y,,,,FR-51
+H. Reservations and monthly parking,WAITLIST,subscription_plan_id,NUMBER(10),,SUBSCRIPTION_PLAN,Y,,,NO ACTION,FR-51
+H. Reservations and monthly parking,WAITLIST,customer_id,NUMBER(10),,CUSTOMER,Y,,,NO ACTION,FR-51
+H. Reservations and monthly parking,WAITLIST,requested_at,TIMESTAMP,,,Y,,,,FR-51
+H. Reservations and monthly parking,WAITLIST,waitlist_status,VARCHAR2(9),,,Y,,'WAITING',,FR-51
+I. Payments and cash,PAYMENT,payment_id,NUMBER(10),Y,,Y,,,,FR-52
+I. Payments and cash,PAYMENT,parking_session_id,NUMBER(10),,PARKING_SESSION,,Y,,NO ACTION,"FR-52, BR-02"
+I. Payments and cash,PAYMENT,reservation_id,NUMBER(10),,RESERVATION,,,,NO ACTION,FR-52
+I. Payments and cash,PAYMENT,monthly_permit_id,NUMBER(10),,MONTHLY_PERMIT,,,,NO ACTION,FR-52
+I. Payments and cash,PAYMENT,violation_id,NUMBER(10),,VIOLATION,,Y,,NO ACTION,"FR-52, FR-60"
+I. Payments and cash,PAYMENT,tax_id,NUMBER(10),,TAX,,,,NO ACTION,"FR-04, FR-54"
+I. Payments and cash,PAYMENT,coupon_id,NUMBER(10),,COUPON,,,,NO ACTION,FR-54
+I. Payments and cash,PAYMENT,discount_id,NUMBER(10),,DISCOUNT,,,,NO ACTION,FR-39
+I. Payments and cash,PAYMENT,device_id,NUMBER(10),,PAYMENT_KIOSK,,,,NO ACTION,FR-58
+I. Payments and cash,PAYMENT,cash_drawer_session_id,NUMBER(10),,CASH_DRAWER_SESSION,,,,NO ACTION,FR-57
+I. Payments and cash,PAYMENT,payment_method,VARCHAR2(6),,,Y,,,,FR-52
+I. Payments and cash,PAYMENT,base_amount,"NUMBER(10,2)",,,Y,,,,"BR-01, BR-02"
+I. Payments and cash,PAYMENT,discount_value,"NUMBER(10,2)",,,Y,,0,,BR-01
+I. Payments and cash,PAYMENT,tax_amount,"NUMBER(10,2)",,,Y,,0,,"FR-54, BR-04"
+I. Payments and cash,PAYMENT,created_at,TIMESTAMP,,,Y,,,,FR-52
+I. Payments and cash,PAYMENT_TRANSACTION,payment_transaction_id,NUMBER(10),Y,,Y,,,,FR-53
+I. Payments and cash,PAYMENT_TRANSACTION,payment_id,NUMBER(10),,PAYMENT,Y,,,NO ACTION,FR-53
+I. Payments and cash,PAYMENT_TRANSACTION,attempt_time,TIMESTAMP,,,Y,,,,FR-53
+I. Payments and cash,PAYMENT_TRANSACTION,txn_status,VARCHAR2(8),,,Y,,,,"FR-53, 5.2"
+I. Payments and cash,PAYMENT_TRANSACTION,amount,"NUMBER(10,2)",,,Y,,,,FR-53
+I. Payments and cash,PAYMENT_TRANSACTION,gateway_ref,VARCHAR2(40),,,,Y,,,FR-53
+I. Payments and cash,PAYMENT_TRANSACTION,decline_reason,VARCHAR2(100),,,,,,,FR-53
+I. Payments and cash,INVOICE,invoice_id,NUMBER(10),Y,,Y,,,,FR-55
+I. Payments and cash,INVOICE,invoice_number,VARCHAR2(20),,,Y,Y,,,FR-55
+I. Payments and cash,INVOICE,customer_id,NUMBER(10),,CUSTOMER,,,,NO ACTION,FR-55
+I. Payments and cash,INVOICE,corporate_account_id,NUMBER(10),,CORPORATE_ACCOUNT,,,,NO ACTION,FR-55
+I. Payments and cash,INVOICE,issue_date,DATE,,,Y,,,,FR-55
+I. Payments and cash,INVOICE,due_date,DATE,,,,,,,FR-55
+I. Payments and cash,INVOICE_LINE,invoice_id,NUMBER(10),Y,INVOICE,Y,,,CASCADE,FR-55
+I. Payments and cash,INVOICE_LINE,line_no,NUMBER(3),Y,,Y,,,,FR-55
+I. Payments and cash,INVOICE_LINE,parking_session_id,NUMBER(10),,PARKING_SESSION,,,,NO ACTION,FR-55
+I. Payments and cash,INVOICE_LINE,reservation_id,NUMBER(10),,RESERVATION,,,,NO ACTION,FR-55
+I. Payments and cash,INVOICE_LINE,monthly_permit_id,NUMBER(10),,MONTHLY_PERMIT,,,,NO ACTION,FR-55
+I. Payments and cash,INVOICE_LINE,corporate_allocation_id,NUMBER(10),,CORPORATE_ALLOCATION,,,,NO ACTION,"FR-30, FR-55"
+I. Payments and cash,INVOICE_LINE,description,VARCHAR2(120),,,Y,,,,FR-55
+I. Payments and cash,INVOICE_LINE,line_amount,"NUMBER(10,2)",,,Y,,,,"FR-55, BR-04"
+I. Payments and cash,REFUND,refund_id,NUMBER(10),Y,,Y,,,,FR-56
+I. Payments and cash,REFUND,payment_id,NUMBER(10),,PAYMENT,Y,,,NO ACTION,FR-56
+I. Payments and cash,REFUND,employee_id,NUMBER(10),,EMPLOYEE,Y,,,NO ACTION,"FR-56, FR-63"
+I. Payments and cash,REFUND,refund_amount,"NUMBER(10,2)",,,Y,,,,FR-56
+I. Payments and cash,REFUND,reason,VARCHAR2(200),,,Y,,,,FR-56
+I. Payments and cash,REFUND,refunded_at,TIMESTAMP,,,Y,,,,FR-56
+I. Payments and cash,CASH_DRAWER_SESSION,cash_drawer_session_id,NUMBER(10),Y,,Y,,,,FR-57
+I. Payments and cash,CASH_DRAWER_SESSION,gate_id,NUMBER(10),,GATE,Y,,,NO ACTION,FR-57
+I. Payments and cash,CASH_DRAWER_SESSION,cashier_id,NUMBER(10),,EMPLOYEE,Y,,,NO ACTION,FR-57
+I. Payments and cash,CASH_DRAWER_SESSION,reconciled_by_id,NUMBER(10),,EMPLOYEE,,,,NO ACTION,FR-57
+I. Payments and cash,CASH_DRAWER_SESSION,opened_at,TIMESTAMP,,,Y,,,,FR-57
+I. Payments and cash,CASH_DRAWER_SESSION,closed_at,TIMESTAMP,,,,,,,FR-57
+I. Payments and cash,CASH_DRAWER_SESSION,opening_balance,"NUMBER(10,2)",,,Y,,,,FR-57
+I. Payments and cash,CASH_DRAWER_SESSION,counted_balance,"NUMBER(10,2)",,,,,,,FR-57
+I. Payments and cash,CASH_COLLECTION,cash_collection_id,NUMBER(10),Y,,Y,,,,FR-58
+I. Payments and cash,CASH_COLLECTION,device_id,NUMBER(10),,PAYMENT_KIOSK,Y,,,NO ACTION,FR-58
+I. Payments and cash,CASH_COLLECTION,employee_id,NUMBER(10),,EMPLOYEE,Y,,,NO ACTION,FR-58
+I. Payments and cash,CASH_COLLECTION,collected_at,TIMESTAMP,,,Y,,,,FR-58
+I. Payments and cash,CASH_COLLECTION,canister_no,VARCHAR2(20),,,Y,,,,FR-58
+I. Payments and cash,CASH_COLLECTION,coins_amount,"NUMBER(10,2)",,,Y,,,,FR-58
+I. Payments and cash,CASH_COLLECTION,bills_amount,"NUMBER(10,2)",,,Y,,,,FR-58
+J. Violations and incidents,VIOLATION_TYPE,violation_type_id,NUMBER(10),Y,,Y,,,,FR-59
+J. Violations and incidents,VIOLATION_TYPE,type_name,VARCHAR2(40),,,Y,Y,,,FR-59
+J. Violations and incidents,VIOLATION_TYPE,default_fine,"NUMBER(10,2)",,,Y,,,,FR-59
+J. Violations and incidents,VIOLATION,violation_id,NUMBER(10),Y,,Y,,,,FR-59
+J. Violations and incidents,VIOLATION,violation_type_id,NUMBER(10),,VIOLATION_TYPE,Y,,,NO ACTION,FR-59
+J. Violations and incidents,VIOLATION,vehicle_id,NUMBER(10),,VEHICLE,Y,,,NO ACTION,FR-59
+J. Violations and incidents,VIOLATION,parking_lot_id,NUMBER(10),,PARKING_LOT,Y,,,NO ACTION,FR-59
+J. Violations and incidents,VIOLATION,employee_id,NUMBER(10),,EMPLOYEE,Y,,,NO ACTION,FR-59
+J. Violations and incidents,VIOLATION,issued_at,TIMESTAMP,,,Y,,,,FR-59
+J. Violations and incidents,VIOLATION,fine_amount,"NUMBER(10,2)",,,Y,,,,"FR-59, BR-04"
+J. Violations and incidents,VIOLATION,location_note,VARCHAR2(100),,,,,,,FR-59
+J. Violations and incidents,VIOLATION_PHOTO,violation_id,NUMBER(10),Y,VIOLATION,Y,,,CASCADE,FR-59
+J. Violations and incidents,VIOLATION_PHOTO,photo_url,VARCHAR2(300),Y,,Y,,,,FR-59
+J. Violations and incidents,INCIDENT_TYPE,incident_type_id,NUMBER(10),Y,,Y,,,,FR-61
+J. Violations and incidents,INCIDENT_TYPE,type_name,VARCHAR2(40),,,Y,Y,,,FR-61
+J. Violations and incidents,INCIDENT_TYPE,description,VARCHAR2(200),,,,,,,FR-61
+J. Violations and incidents,INCIDENT,incident_id,NUMBER(10),Y,,Y,,,,FR-61
+J. Violations and incidents,INCIDENT,incident_type_id,NUMBER(10),,INCIDENT_TYPE,Y,,,NO ACTION,FR-61
+J. Violations and incidents,INCIDENT,parking_lot_id,NUMBER(10),,PARKING_LOT,Y,,,NO ACTION,FR-61
+J. Violations and incidents,INCIDENT,employee_id,NUMBER(10),,EMPLOYEE,Y,,,NO ACTION,FR-61
+J. Violations and incidents,INCIDENT,vehicle_id,NUMBER(10),,VEHICLE,,,,NO ACTION,FR-61
+J. Violations and incidents,INCIDENT,occurred_at,TIMESTAMP,,,Y,,,,FR-61
+J. Violations and incidents,INCIDENT,severity,VARCHAR2(6),,,Y,,,,FR-61
+J. Violations and incidents,INCIDENT,description,VARCHAR2(300),,,Y,,,,FR-61
+J. Violations and incidents,INCIDENT,incident_status,VARCHAR2(8),,,Y,,'OPEN',,FR-61
+J. Violations and incidents,INCIDENT_PHOTO,incident_id,NUMBER(10),Y,INCIDENT,Y,,,CASCADE,FR-61
+J. Violations and incidents,INCIDENT_PHOTO,photo_url,VARCHAR2(300),Y,,Y,,,,FR-61
+K. System,NOTIFICATION,notification_id,NUMBER(10),Y,,Y,,,,FR-62
+K. System,NOTIFICATION,reservation_id,NUMBER(10),,RESERVATION,,,,NO ACTION,FR-62
+K. System,NOTIFICATION,monthly_permit_id,NUMBER(10),,MONTHLY_PERMIT,,,,NO ACTION,FR-62
+K. System,NOTIFICATION,violation_id,NUMBER(10),,VIOLATION,,,,NO ACTION,FR-62
+K. System,NOTIFICATION,channel,VARCHAR2(5),,,Y,,,,FR-62
+K. System,NOTIFICATION,message,VARCHAR2(400),,,Y,,,,FR-62
+K. System,NOTIFICATION,sent_at,TIMESTAMP,,,Y,,,,FR-62
+K. System,AUDIT_LOG,audit_log_id,NUMBER(10),Y,,Y,,,,FR-63
+K. System,AUDIT_LOG,user_account_id,NUMBER(10),,USER_ACCOUNT,,,,NO ACTION,FR-63
+K. System,AUDIT_LOG,oracle_user,VARCHAR2(128),,,Y,,USER,,FR-63
+K. System,AUDIT_LOG,table_name,VARCHAR2(30),,,Y,,,,"FR-63, NFR-05"
+K. System,AUDIT_LOG,record_id,NUMBER(10),,,Y,,,,FR-63
+K. System,AUDIT_LOG,record_key2,VARCHAR2(30),,,,,,,FR-63
+K. System,AUDIT_LOG,action,VARCHAR2(6),,,Y,,,,FR-63
+K. System,AUDIT_LOG,column_name,VARCHAR2(30),,,,,,,FR-63
+K. System,AUDIT_LOG,old_value,VARCHAR2(400),,,,,,,FR-63
+K. System,AUDIT_LOG,new_value,VARCHAR2(400),,,,,,,FR-63
+K. System,AUDIT_LOG,changed_at,TIMESTAMP,,,Y,,SYSTIMESTAMP,,FR-63

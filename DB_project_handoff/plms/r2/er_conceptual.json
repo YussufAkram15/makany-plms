@@ -1,0 +1,3087 @@
+{
+ "entities": [
+  "PARKING_OPERATOR",
+  "CURRENCY",
+  "COUNTRY",
+  "EXCHANGE_RATE",
+  "CITY",
+  "DISTRICT",
+  "TAX",
+  "PARKING_LOT",
+  "OPERATING_HOURS",
+  "PARKING_LEVEL",
+  "PARKING_ZONE",
+  "SPACE_TYPE",
+  "PARKING_SPACE",
+  "GATE",
+  "SPACE_BLOCK",
+  "AMENITY",
+  "DEVICE",
+  "CAMERA",
+  "PAYMENT_KIOSK",
+  "EV_CHARGER",
+  "SENSOR",
+  "CHARGING_SESSION",
+  "PLATE_RECOGNITION_EVENT",
+  "GATE_OVERRIDE",
+  "MAINTENANCE_TASK",
+  "MAINTENANCE_LOG",
+  "CUSTOMER",
+  "CORPORATE_ACCOUNT",
+  "CORPORATE_ALLOCATION",
+  "EMPLOYEE",
+  "SHIFT",
+  "EMPLOYEE_SHIFT",
+  "BLACKLIST",
+  "USER_ACCOUNT",
+  "VEHICLE_TYPE",
+  "VEHICLE_MODEL",
+  "VEHICLE",
+  "CUSTOMER_VEHICLE",
+  "PARKING_SESSION",
+  "TICKET",
+  "LOST_TICKET_REPORT",
+  "VALET_REQUEST",
+  "SPACE_OCCUPANCY_LOG",
+  "TARIFF",
+  "TARIFF_RULE",
+  "PEAK_PERIOD",
+  "HOLIDAY",
+  "SPECIAL_EVENT",
+  "DISCOUNT",
+  "COUPON",
+  "MERCHANT",
+  "VALIDATION_VOUCHER",
+  "RESERVATION",
+  "SUBSCRIPTION_PLAN",
+  "MONTHLY_PERMIT",
+  "PERMIT_VEHICLE",
+  "ACCESS_CREDENTIAL",
+  "WAITLIST",
+  "PAYMENT",
+  "PAYMENT_TRANSACTION",
+  "INVOICE",
+  "INVOICE_LINE",
+  "REFUND",
+  "CASH_DRAWER_SESSION",
+  "CASH_COLLECTION",
+  "VIOLATION_TYPE",
+  "VIOLATION",
+  "INCIDENT_TYPE",
+  "INCIDENT",
+  "NOTIFICATION",
+  "AUDIT_LOG"
+ ],
+ "relationships": [
+  {
+   "name": "REGISTERED_IN",
+   "ends": [
+    [
+     "COUNTRY",
+     "1",
+     null
+    ],
+    [
+     "PARKING_OPERATOR",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "A. Company and geography",
+   "trace": "FR-01"
+  },
+  {
+   "name": "BRANCH_OF",
+   "ends": [
+    [
+     "PARKING_OPERATOR",
+     "1",
+     "Head office"
+    ],
+    [
+     "PARKING_OPERATOR",
+     "N",
+     "Branch"
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "A. Company and geography",
+   "trace": "FR-01"
+  },
+  {
+   "name": "USES",
+   "ends": [
+    [
+     "CURRENCY",
+     "1",
+     null
+    ],
+    [
+     "COUNTRY",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "A. Company and geography",
+   "trace": "FR-02"
+  },
+  {
+   "name": "CONVERTS_FROM",
+   "ends": [
+    [
+     "CURRENCY",
+     "1",
+     "From"
+    ],
+    [
+     "EXCHANGE_RATE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "A. Company and geography",
+   "trace": "FR-03"
+  },
+  {
+   "name": "CONVERTS_TO",
+   "ends": [
+    [
+     "CURRENCY",
+     "1",
+     "To"
+    ],
+    [
+     "EXCHANGE_RATE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "A. Company and geography",
+   "trace": "FR-03"
+  },
+  {
+   "name": "HAS_CITY",
+   "ends": [
+    [
+     "COUNTRY",
+     "1",
+     null
+    ],
+    [
+     "CITY",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "A. Company and geography",
+   "trace": "FR-02"
+  },
+  {
+   "name": "HAS_DISTRICT",
+   "ends": [
+    [
+     "CITY",
+     "1",
+     null
+    ],
+    [
+     "DISTRICT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "A. Company and geography",
+   "trace": "FR-02"
+  },
+  {
+   "name": "LEVIES",
+   "ends": [
+    [
+     "COUNTRY",
+     "1",
+     null
+    ],
+    [
+     "TAX",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "A. Company and geography",
+   "trace": "FR-04"
+  },
+  {
+   "name": "RUNS",
+   "ends": [
+    [
+     "PARKING_OPERATOR",
+     "1",
+     null
+    ],
+    [
+     "PARKING_LOT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "B. Facility",
+   "trace": "FR-06"
+  },
+  {
+   "name": "LOCATED_IN",
+   "ends": [
+    [
+     "DISTRICT",
+     "1",
+     null
+    ],
+    [
+     "PARKING_LOT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "B. Facility",
+   "trace": "FR-06"
+  },
+  {
+   "name": "OPENS",
+   "ends": [
+    [
+     "PARKING_LOT",
+     "1",
+     null
+    ],
+    [
+     "OPERATING_HOURS",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    true,
+    true
+   ],
+   "identifying": true,
+   "mn": false,
+   "attributes": [],
+   "group": "B. Facility",
+   "trace": "FR-07"
+  },
+  {
+   "name": "HAS_LEVEL",
+   "ends": [
+    [
+     "PARKING_LOT",
+     "1",
+     null
+    ],
+    [
+     "PARKING_LEVEL",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    true,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "B. Facility",
+   "trace": "FR-08"
+  },
+  {
+   "name": "HAS_ZONE",
+   "ends": [
+    [
+     "PARKING_LEVEL",
+     "1",
+     null
+    ],
+    [
+     "PARKING_ZONE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    true,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "B. Facility",
+   "trace": "FR-08"
+  },
+  {
+   "name": "HAS_SPACE",
+   "ends": [
+    [
+     "PARKING_ZONE",
+     "1",
+     null
+    ],
+    [
+     "PARKING_SPACE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    true,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "B. Facility",
+   "trace": "FR-08"
+  },
+  {
+   "name": "OF_TYPE",
+   "ends": [
+    [
+     "SPACE_TYPE",
+     "1",
+     null
+    ],
+    [
+     "PARKING_SPACE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "B. Facility",
+   "trace": "FR-09"
+  },
+  {
+   "name": "HAS_GATE",
+   "ends": [
+    [
+     "PARKING_LOT",
+     "1",
+     null
+    ],
+    [
+     "GATE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    true,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "B. Facility",
+   "trace": "FR-10"
+  },
+  {
+   "name": "BLOCKS",
+   "ends": [
+    [
+     "PARKING_SPACE",
+     "1",
+     null
+    ],
+    [
+     "SPACE_BLOCK",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "B. Facility",
+   "trace": "FR-13"
+  },
+  {
+   "name": "INSTALLED_AT",
+   "ends": [
+    [
+     "PARKING_LOT",
+     "1",
+     null
+    ],
+    [
+     "DEVICE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "C. Devices and maintenance",
+   "trace": "FR-16"
+  },
+  {
+   "name": "WATCHES",
+   "ends": [
+    [
+     "GATE",
+     "1",
+     null
+    ],
+    [
+     "CAMERA",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "C. Devices and maintenance",
+   "trace": "FR-17"
+  },
+  {
+   "name": "CHARGES_AT",
+   "ends": [
+    [
+     "PARKING_SPACE",
+     "1",
+     null
+    ],
+    [
+     "EV_CHARGER",
+     "1",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "C. Devices and maintenance",
+   "trace": "FR-16, FR-21"
+  },
+  {
+   "name": "SENSES",
+   "ends": [
+    [
+     "PARKING_SPACE",
+     "1",
+     null
+    ],
+    [
+     "SENSOR",
+     "1",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "C. Devices and maintenance",
+   "trace": "FR-12"
+  },
+  {
+   "name": "CHARGED_IN",
+   "ends": [
+    [
+     "PARKING_SESSION",
+     "1",
+     null
+    ],
+    [
+     "CHARGING_SESSION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "C. Devices and maintenance",
+   "trace": "FR-21, BR-02"
+  },
+  {
+   "name": "SUPPLIES",
+   "ends": [
+    [
+     "EV_CHARGER",
+     "1",
+     null
+    ],
+    [
+     "CHARGING_SESSION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "C. Devices and maintenance",
+   "trace": "FR-21"
+  },
+  {
+   "name": "CAPTURES",
+   "ends": [
+    [
+     "CAMERA",
+     "1",
+     null
+    ],
+    [
+     "PLATE_RECOGNITION_EVENT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "C. Devices and maintenance",
+   "trace": "FR-17"
+  },
+  {
+   "name": "OPENED_BY",
+   "ends": [
+    [
+     "PARKING_SESSION",
+     "1",
+     null
+    ],
+    [
+     "PLATE_RECOGNITION_EVENT",
+     "1",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "C. Devices and maintenance",
+   "trace": "FR-17"
+  },
+  {
+   "name": "OVERRIDDEN_AT",
+   "ends": [
+    [
+     "GATE",
+     "1",
+     null
+    ],
+    [
+     "GATE_OVERRIDE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "C. Devices and maintenance",
+   "trace": "FR-22"
+  },
+  {
+   "name": "AUTHORIZES",
+   "ends": [
+    [
+     "EMPLOYEE",
+     "1",
+     null
+    ],
+    [
+     "GATE_OVERRIDE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "C. Devices and maintenance",
+   "trace": "FR-22"
+  },
+  {
+   "name": "OVERRIDE_FOR",
+   "ends": [
+    [
+     "PARKING_SESSION",
+     "1",
+     null
+    ],
+    [
+     "GATE_OVERRIDE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "C. Devices and maintenance",
+   "trace": "FR-22"
+  },
+  {
+   "name": "REPAIRS",
+   "ends": [
+    [
+     "DEVICE",
+     "1",
+     null
+    ],
+    [
+     "MAINTENANCE_TASK",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "C. Devices and maintenance",
+   "trace": "FR-18"
+  },
+  {
+   "name": "FIXES",
+   "ends": [
+    [
+     "PARKING_SPACE",
+     "1",
+     null
+    ],
+    [
+     "MAINTENANCE_TASK",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "C. Devices and maintenance",
+   "trace": "FR-18"
+  },
+  {
+   "name": "LOGGED_IN",
+   "ends": [
+    [
+     "MAINTENANCE_TASK",
+     "1",
+     null
+    ],
+    [
+     "MAINTENANCE_LOG",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "C. Devices and maintenance",
+   "trace": "FR-19"
+  },
+  {
+   "name": "PERFORMS",
+   "ends": [
+    [
+     "EMPLOYEE",
+     "1",
+     null
+    ],
+    [
+     "MAINTENANCE_LOG",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "C. Devices and maintenance",
+   "trace": "FR-19"
+  },
+  {
+   "name": "INCORPORATED_IN",
+   "ends": [
+    [
+     "COUNTRY",
+     "1",
+     null
+    ],
+    [
+     "CORPORATE_ACCOUNT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "D. People",
+   "trace": "FR-30"
+  },
+  {
+   "name": "HOLDS",
+   "ends": [
+    [
+     "CORPORATE_ACCOUNT",
+     "1",
+     null
+    ],
+    [
+     "CORPORATE_ALLOCATION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "D. People",
+   "trace": "FR-30"
+  },
+  {
+   "name": "ALLOCATES",
+   "ends": [
+    [
+     "PARKING_LOT",
+     "1",
+     null
+    ],
+    [
+     "CORPORATE_ALLOCATION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "D. People",
+   "trace": "FR-30"
+  },
+  {
+   "name": "SUPERVISES",
+   "ends": [
+    [
+     "EMPLOYEE",
+     "1",
+     "Supervisor"
+    ],
+    [
+     "EMPLOYEE",
+     "N",
+     "Supervisee"
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "D. People",
+   "trace": "FR-24"
+  },
+  {
+   "name": "WORKS_AT",
+   "ends": [
+    [
+     "PARKING_LOT",
+     "1",
+     null
+    ],
+    [
+     "EMPLOYEE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "D. People",
+   "trace": "FR-24"
+  },
+  {
+   "name": "ASSIGNED",
+   "ends": [
+    [
+     "EMPLOYEE",
+     "1",
+     null
+    ],
+    [
+     "EMPLOYEE_SHIFT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "D. People",
+   "trace": "FR-25"
+  },
+  {
+   "name": "COVERS",
+   "ends": [
+    [
+     "SHIFT",
+     "1",
+     null
+    ],
+    [
+     "EMPLOYEE_SHIFT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "D. People",
+   "trace": "FR-25"
+  },
+  {
+   "name": "BANS_VEHICLE",
+   "ends": [
+    [
+     "VEHICLE",
+     "1",
+     null
+    ],
+    [
+     "BLACKLIST",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "D. People",
+   "trace": "FR-27, BR-10"
+  },
+  {
+   "name": "BANS_CUSTOMER",
+   "ends": [
+    [
+     "CUSTOMER",
+     "1",
+     null
+    ],
+    [
+     "BLACKLIST",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "D. People",
+   "trace": "FR-27, BR-10"
+  },
+  {
+   "name": "BLACKLISTS",
+   "ends": [
+    [
+     "EMPLOYEE",
+     "1",
+     null
+    ],
+    [
+     "BLACKLIST",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "D. People",
+   "trace": "FR-27"
+  },
+  {
+   "name": "STAFF_LOGIN",
+   "ends": [
+    [
+     "EMPLOYEE",
+     "1",
+     null
+    ],
+    [
+     "USER_ACCOUNT",
+     "1",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "D. People",
+   "trace": "FR-26"
+  },
+  {
+   "name": "CUSTOMER_LOGIN",
+   "ends": [
+    [
+     "CUSTOMER",
+     "1",
+     null
+    ],
+    [
+     "USER_ACCOUNT",
+     "1",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "D. People",
+   "trace": "FR-26"
+  },
+  {
+   "name": "CATEGORIZES",
+   "ends": [
+    [
+     "VEHICLE_TYPE",
+     "1",
+     null
+    ],
+    [
+     "VEHICLE_MODEL",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "E. Vehicles",
+   "trace": "FR-31"
+  },
+  {
+   "name": "OF_MODEL",
+   "ends": [
+    [
+     "VEHICLE_MODEL",
+     "1",
+     null
+    ],
+    [
+     "VEHICLE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "E. Vehicles",
+   "trace": "FR-32"
+  },
+  {
+   "name": "PLATED_IN",
+   "ends": [
+    [
+     "COUNTRY",
+     "1",
+     null
+    ],
+    [
+     "VEHICLE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "E. Vehicles",
+   "trace": "FR-32"
+  },
+  {
+   "name": "OWNS",
+   "ends": [
+    [
+     "CUSTOMER",
+     "1",
+     null
+    ],
+    [
+     "CUSTOMER_VEHICLE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "E. Vehicles",
+   "trace": "FR-33"
+  },
+  {
+   "name": "OWNED_AS",
+   "ends": [
+    [
+     "VEHICLE",
+     "1",
+     null
+    ],
+    [
+     "CUSTOMER_VEHICLE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "E. Vehicles",
+   "trace": "FR-33"
+  },
+  {
+   "name": "PARKS",
+   "ends": [
+    [
+     "VEHICLE",
+     "1",
+     null
+    ],
+    [
+     "PARKING_SESSION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "F. Sessions and tickets",
+   "trace": "FR-40"
+  },
+  {
+   "name": "OCCUPIES",
+   "ends": [
+    [
+     "PARKING_SPACE",
+     "1",
+     null
+    ],
+    [
+     "PARKING_SESSION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "F. Sessions and tickets",
+   "trace": "FR-40"
+  },
+  {
+   "name": "PRICED_BY",
+   "ends": [
+    [
+     "TARIFF",
+     "1",
+     null
+    ],
+    [
+     "PARKING_SESSION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "F. Sessions and tickets",
+   "trace": "FR-40, BR-14"
+  },
+  {
+   "name": "FULFILS",
+   "ends": [
+    [
+     "RESERVATION",
+     "1",
+     null
+    ],
+    [
+     "PARKING_SESSION",
+     "1",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "F. Sessions and tickets",
+   "trace": "FR-48"
+  },
+  {
+   "name": "USES_PERMIT",
+   "ends": [
+    [
+     "MONTHLY_PERMIT",
+     "1",
+     null
+    ],
+    [
+     "PARKING_SESSION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "F. Sessions and tickets",
+   "trace": "FR-41, BR-09"
+  },
+  {
+   "name": "ISSUES",
+   "ends": [
+    [
+     "PARKING_SESSION",
+     "1",
+     null
+    ],
+    [
+     "TICKET",
+     "1",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "F. Sessions and tickets",
+   "trace": "FR-41"
+  },
+  {
+   "name": "REPORTS_LOSS",
+   "ends": [
+    [
+     "TICKET",
+     "1",
+     null
+    ],
+    [
+     "LOST_TICKET_REPORT",
+     "1",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "F. Sessions and tickets",
+   "trace": "FR-43"
+  },
+  {
+   "name": "VERIFIES",
+   "ends": [
+    [
+     "EMPLOYEE",
+     "1",
+     null
+    ],
+    [
+     "LOST_TICKET_REPORT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "F. Sessions and tickets",
+   "trace": "FR-43"
+  },
+  {
+   "name": "REQUESTS",
+   "ends": [
+    [
+     "PARKING_SESSION",
+     "1",
+     null
+    ],
+    [
+     "VALET_REQUEST",
+     "1",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "F. Sessions and tickets",
+   "trace": "FR-42"
+  },
+  {
+   "name": "HANDLES",
+   "ends": [
+    [
+     "EMPLOYEE",
+     "1",
+     null
+    ],
+    [
+     "VALET_REQUEST",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "F. Sessions and tickets",
+   "trace": "FR-42"
+  },
+  {
+   "name": "TRACKS",
+   "ends": [
+    [
+     "PARKING_SPACE",
+     "1",
+     null
+    ],
+    [
+     "SPACE_OCCUPANCY_LOG",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "F. Sessions and tickets",
+   "trace": "FR-12"
+  },
+  {
+   "name": "DETECTS",
+   "ends": [
+    [
+     "SENSOR",
+     "1",
+     null
+    ],
+    [
+     "SPACE_OCCUPANCY_LOG",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "F. Sessions and tickets",
+   "trace": "FR-12"
+  },
+  {
+   "name": "PRICES",
+   "ends": [
+    [
+     "PARKING_ZONE",
+     "1",
+     null
+    ],
+    [
+     "TARIFF",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "G. Pricing",
+   "trace": "FR-35, BR-08"
+  },
+  {
+   "name": "HAS_BAND",
+   "ends": [
+    [
+     "TARIFF",
+     "1",
+     null
+    ],
+    [
+     "TARIFF_RULE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    true,
+    true
+   ],
+   "identifying": true,
+   "mn": false,
+   "attributes": [],
+   "group": "G. Pricing",
+   "trace": "FR-36"
+  },
+  {
+   "name": "HAS_PEAK",
+   "ends": [
+    [
+     "TARIFF",
+     "1",
+     null
+    ],
+    [
+     "PEAK_PERIOD",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "G. Pricing",
+   "trace": "FR-37"
+  },
+  {
+   "name": "OBSERVES",
+   "ends": [
+    [
+     "COUNTRY",
+     "1",
+     null
+    ],
+    [
+     "HOLIDAY",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": true,
+   "mn": false,
+   "attributes": [],
+   "group": "G. Pricing",
+   "trace": "FR-37"
+  },
+  {
+   "name": "REDEEMS",
+   "ends": [
+    [
+     "DISCOUNT",
+     "1",
+     null
+    ],
+    [
+     "COUPON",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "G. Pricing",
+   "trace": "FR-39"
+  },
+  {
+   "name": "PARTNERS",
+   "ends": [
+    [
+     "PARKING_LOT",
+     "1",
+     null
+    ],
+    [
+     "MERCHANT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "G. Pricing",
+   "trace": "FR-34, BR-07"
+  },
+  {
+   "name": "VALIDATES",
+   "ends": [
+    [
+     "MERCHANT",
+     "1",
+     null
+    ],
+    [
+     "VALIDATION_VOUCHER",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "G. Pricing",
+   "trace": "FR-34"
+  },
+  {
+   "name": "APPLIED_TO",
+   "ends": [
+    [
+     "PARKING_SESSION",
+     "1",
+     null
+    ],
+    [
+     "VALIDATION_VOUCHER",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "G. Pricing",
+   "trace": "FR-34, BR-07"
+  },
+  {
+   "name": "BOOKS",
+   "ends": [
+    [
+     "CUSTOMER",
+     "1",
+     null
+    ],
+    [
+     "RESERVATION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "H. Reservations and monthly parking",
+   "trace": "FR-46"
+  },
+  {
+   "name": "BOOKED_FOR",
+   "ends": [
+    [
+     "VEHICLE",
+     "1",
+     null
+    ],
+    [
+     "RESERVATION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "H. Reservations and monthly parking",
+   "trace": "FR-46, BR-01"
+  },
+  {
+   "name": "RESERVES",
+   "ends": [
+    [
+     "PARKING_SPACE",
+     "1",
+     null
+    ],
+    [
+     "RESERVATION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "H. Reservations and monthly parking",
+   "trace": "FR-46, BR-06"
+  },
+  {
+   "name": "OFFERS_PLAN",
+   "ends": [
+    [
+     "PARKING_LOT",
+     "1",
+     null
+    ],
+    [
+     "SUBSCRIPTION_PLAN",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "H. Reservations and monthly parking",
+   "trace": "FR-49"
+  },
+  {
+   "name": "UNDER_PLAN",
+   "ends": [
+    [
+     "SUBSCRIPTION_PLAN",
+     "1",
+     null
+    ],
+    [
+     "MONTHLY_PERMIT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "H. Reservations and monthly parking",
+   "trace": "FR-49"
+  },
+  {
+   "name": "HOLDS_PERMIT",
+   "ends": [
+    [
+     "CUSTOMER",
+     "1",
+     null
+    ],
+    [
+     "MONTHLY_PERMIT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "H. Reservations and monthly parking",
+   "trace": "FR-49"
+  },
+  {
+   "name": "SPONSORS",
+   "ends": [
+    [
+     "CORPORATE_ACCOUNT",
+     "1",
+     null
+    ],
+    [
+     "MONTHLY_PERMIT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "H. Reservations and monthly parking",
+   "trace": "FR-49, BR-12"
+  },
+  {
+   "name": "LISTS",
+   "ends": [
+    [
+     "MONTHLY_PERMIT",
+     "1",
+     null
+    ],
+    [
+     "PERMIT_VEHICLE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    true,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "H. Reservations and monthly parking",
+   "trace": "FR-50"
+  },
+  {
+   "name": "PERMITTED",
+   "ends": [
+    [
+     "VEHICLE",
+     "1",
+     null
+    ],
+    [
+     "PERMIT_VEHICLE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "H. Reservations and monthly parking",
+   "trace": "FR-50"
+  },
+  {
+   "name": "GRANTS",
+   "ends": [
+    [
+     "MONTHLY_PERMIT",
+     "1",
+     null
+    ],
+    [
+     "ACCESS_CREDENTIAL",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "H. Reservations and monthly parking",
+   "trace": "FR-28"
+  },
+  {
+   "name": "REPLACES",
+   "ends": [
+    [
+     "ACCESS_CREDENTIAL",
+     "1",
+     "Original"
+    ],
+    [
+     "ACCESS_CREDENTIAL",
+     "1",
+     "Replacement"
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "H. Reservations and monthly parking",
+   "trace": "FR-29"
+  },
+  {
+   "name": "QUEUES",
+   "ends": [
+    [
+     "SUBSCRIPTION_PLAN",
+     "1",
+     null
+    ],
+    [
+     "WAITLIST",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "H. Reservations and monthly parking",
+   "trace": "FR-51"
+  },
+  {
+   "name": "WAITS_FOR",
+   "ends": [
+    [
+     "CUSTOMER",
+     "1",
+     null
+    ],
+    [
+     "WAITLIST",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "H. Reservations and monthly parking",
+   "trace": "FR-51"
+  },
+  {
+   "name": "SETTLES",
+   "ends": [
+    [
+     "PARKING_SESSION",
+     "1",
+     null
+    ],
+    [
+     "PAYMENT",
+     "1",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-52, BR-02"
+  },
+  {
+   "name": "PAYS_BOOKING",
+   "ends": [
+    [
+     "RESERVATION",
+     "1",
+     null
+    ],
+    [
+     "PAYMENT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-52"
+  },
+  {
+   "name": "PAYS_PERMIT",
+   "ends": [
+    [
+     "MONTHLY_PERMIT",
+     "1",
+     null
+    ],
+    [
+     "PAYMENT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-52"
+  },
+  {
+   "name": "PAYS_FINE",
+   "ends": [
+    [
+     "VIOLATION",
+     "1",
+     null
+    ],
+    [
+     "PAYMENT",
+     "1",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-52, FR-60"
+  },
+  {
+   "name": "TAXED_BY",
+   "ends": [
+    [
+     "TAX",
+     "1",
+     null
+    ],
+    [
+     "PAYMENT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-04, FR-54"
+  },
+  {
+   "name": "USES_COUPON",
+   "ends": [
+    [
+     "COUPON",
+     "1",
+     null
+    ],
+    [
+     "PAYMENT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-54"
+  },
+  {
+   "name": "GETS",
+   "ends": [
+    [
+     "DISCOUNT",
+     "1",
+     null
+    ],
+    [
+     "PAYMENT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-39"
+  },
+  {
+   "name": "PAID_AT",
+   "ends": [
+    [
+     "PAYMENT_KIOSK",
+     "1",
+     null
+    ],
+    [
+     "PAYMENT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-58"
+  },
+  {
+   "name": "TAKES_CASH",
+   "ends": [
+    [
+     "CASH_DRAWER_SESSION",
+     "1",
+     null
+    ],
+    [
+     "PAYMENT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-57"
+  },
+  {
+   "name": "ATTEMPTS",
+   "ends": [
+    [
+     "PAYMENT",
+     "1",
+     null
+    ],
+    [
+     "PAYMENT_TRANSACTION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    true,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-53"
+  },
+  {
+   "name": "BILLS",
+   "ends": [
+    [
+     "CUSTOMER",
+     "1",
+     null
+    ],
+    [
+     "INVOICE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-55"
+  },
+  {
+   "name": "BILLS_COMPANY",
+   "ends": [
+    [
+     "CORPORATE_ACCOUNT",
+     "1",
+     null
+    ],
+    [
+     "INVOICE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-55"
+  },
+  {
+   "name": "CONTAINS",
+   "ends": [
+    [
+     "INVOICE",
+     "1",
+     null
+    ],
+    [
+     "INVOICE_LINE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    true,
+    true
+   ],
+   "identifying": true,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-55"
+  },
+  {
+   "name": "BILLS_STAY",
+   "ends": [
+    [
+     "PARKING_SESSION",
+     "1",
+     null
+    ],
+    [
+     "INVOICE_LINE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-55"
+  },
+  {
+   "name": "BILLS_BOOKING",
+   "ends": [
+    [
+     "RESERVATION",
+     "1",
+     null
+    ],
+    [
+     "INVOICE_LINE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-55"
+  },
+  {
+   "name": "BILLS_MONTH",
+   "ends": [
+    [
+     "MONTHLY_PERMIT",
+     "1",
+     null
+    ],
+    [
+     "INVOICE_LINE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-55"
+  },
+  {
+   "name": "BILLS_ALLOCATION",
+   "ends": [
+    [
+     "CORPORATE_ALLOCATION",
+     "1",
+     null
+    ],
+    [
+     "INVOICE_LINE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-30, FR-55"
+  },
+  {
+   "name": "REFUNDS",
+   "ends": [
+    [
+     "PAYMENT",
+     "1",
+     null
+    ],
+    [
+     "REFUND",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-56"
+  },
+  {
+   "name": "APPROVES",
+   "ends": [
+    [
+     "EMPLOYEE",
+     "1",
+     null
+    ],
+    [
+     "REFUND",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-56, FR-63"
+  },
+  {
+   "name": "DRAWER_AT",
+   "ends": [
+    [
+     "GATE",
+     "1",
+     null
+    ],
+    [
+     "CASH_DRAWER_SESSION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-57"
+  },
+  {
+   "name": "OPERATES",
+   "ends": [
+    [
+     "EMPLOYEE",
+     "1",
+     "Cashier"
+    ],
+    [
+     "CASH_DRAWER_SESSION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-57"
+  },
+  {
+   "name": "RECONCILES",
+   "ends": [
+    [
+     "EMPLOYEE",
+     "1",
+     "Reconciler"
+    ],
+    [
+     "CASH_DRAWER_SESSION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-57"
+  },
+  {
+   "name": "EMPTIED_IN",
+   "ends": [
+    [
+     "PAYMENT_KIOSK",
+     "1",
+     null
+    ],
+    [
+     "CASH_COLLECTION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-58"
+  },
+  {
+   "name": "COLLECTS",
+   "ends": [
+    [
+     "EMPLOYEE",
+     "1",
+     null
+    ],
+    [
+     "CASH_COLLECTION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "I. Payments and cash",
+   "trace": "FR-58"
+  },
+  {
+   "name": "CLASSIFIES",
+   "ends": [
+    [
+     "VIOLATION_TYPE",
+     "1",
+     null
+    ],
+    [
+     "VIOLATION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "J. Violations and incidents",
+   "trace": "FR-59"
+  },
+  {
+   "name": "COMMITS",
+   "ends": [
+    [
+     "VEHICLE",
+     "1",
+     null
+    ],
+    [
+     "VIOLATION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "J. Violations and incidents",
+   "trace": "FR-59"
+  },
+  {
+   "name": "OCCURS_AT",
+   "ends": [
+    [
+     "PARKING_LOT",
+     "1",
+     null
+    ],
+    [
+     "VIOLATION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "J. Violations and incidents",
+   "trace": "FR-59"
+  },
+  {
+   "name": "ISSUES_FINE",
+   "ends": [
+    [
+     "EMPLOYEE",
+     "1",
+     null
+    ],
+    [
+     "VIOLATION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "J. Violations and incidents",
+   "trace": "FR-59"
+  },
+  {
+   "name": "TYPED_AS",
+   "ends": [
+    [
+     "INCIDENT_TYPE",
+     "1",
+     null
+    ],
+    [
+     "INCIDENT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "J. Violations and incidents",
+   "trace": "FR-61"
+  },
+  {
+   "name": "HAPPENS_AT",
+   "ends": [
+    [
+     "PARKING_LOT",
+     "1",
+     null
+    ],
+    [
+     "INCIDENT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "J. Violations and incidents",
+   "trace": "FR-61"
+  },
+  {
+   "name": "RECORDS",
+   "ends": [
+    [
+     "EMPLOYEE",
+     "1",
+     null
+    ],
+    [
+     "INCIDENT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    true
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "J. Violations and incidents",
+   "trace": "FR-61"
+  },
+  {
+   "name": "INVOLVES",
+   "ends": [
+    [
+     "VEHICLE",
+     "1",
+     null
+    ],
+    [
+     "INCIDENT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "J. Violations and incidents",
+   "trace": "FR-61"
+  },
+  {
+   "name": "ALERTS_BOOKING",
+   "ends": [
+    [
+     "RESERVATION",
+     "1",
+     null
+    ],
+    [
+     "NOTIFICATION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "K. System",
+   "trace": "FR-62"
+  },
+  {
+   "name": "ALERTS_PERMIT",
+   "ends": [
+    [
+     "MONTHLY_PERMIT",
+     "1",
+     null
+    ],
+    [
+     "NOTIFICATION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "K. System",
+   "trace": "FR-62"
+  },
+  {
+   "name": "ALERTS_FINE",
+   "ends": [
+    [
+     "VIOLATION",
+     "1",
+     null
+    ],
+    [
+     "NOTIFICATION",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "K. System",
+   "trace": "FR-62"
+  },
+  {
+   "name": "AUDITS",
+   "ends": [
+    [
+     "USER_ACCOUNT",
+     "1",
+     null
+    ],
+    [
+     "AUDIT_LOG",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": false,
+   "attributes": [],
+   "group": "K. System",
+   "trace": "FR-63"
+  },
+  {
+   "name": "OFFERS",
+   "ends": [
+    [
+     "PARKING_LOT",
+     "M",
+     null
+    ],
+    [
+     "AMENITY",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": true,
+   "attributes": [],
+   "group": "B. Facility",
+   "trace": "FR-15"
+  },
+  {
+   "name": "RATES",
+   "ends": [
+    [
+     "TARIFF",
+     "M",
+     null
+    ],
+    [
+     "VEHICLE_TYPE",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": true,
+   "attributes": [
+    "multiplier"
+   ],
+   "group": "G. Pricing",
+   "trace": "FR-36, BR-01"
+  },
+  {
+   "name": "ALLOCATED_TO",
+   "ends": [
+    [
+     "SPECIAL_EVENT",
+     "M",
+     null
+    ],
+    [
+     "PARKING_LOT",
+     "N",
+     null
+    ]
+   ],
+   "total": [
+    false,
+    false
+   ],
+   "identifying": false,
+   "mn": true,
+   "attributes": [
+    "allocated_spaces",
+    "flat_rate"
+   ],
+   "group": "G. Pricing",
+   "trace": "FR-38, BR-01"
+  }
+ ],
+ "weak": {
+  "OPERATING_HOURS": [
+   "weekday"
+  ],
+  "TARIFF_RULE": [
+   "from_minute"
+  ],
+  "HOLIDAY": [
+   "holiday_date"
+  ],
+  "INVOICE_LINE": [
+   "line_no"
+  ]
+ },
+ "mn_tables": {
+  "LOT_AMENITY": "OFFERS",
+  "VEHICLE_TYPE_RATE": "RATES",
+  "EVENT_ALLOCATION": "ALLOCATED_TO"
+ },
+ "multivalued": {
+  "OPERATOR_PHONE": [
+   "PARKING_OPERATOR",
+   "phone_number"
+  ],
+  "CUSTOMER_PHONE": [
+   "CUSTOMER",
+   "phone_number"
+  ],
+  "VIOLATION_PHOTO": [
+   "VIOLATION",
+   "photo_url"
+  ],
+  "INCIDENT_PHOTO": [
+   "INCIDENT",
+   "photo_url"
+  ]
+ },
+ "derived": {
+  "PARKING_SESSION": [
+   "duration_min",
+   "session_state"
+  ],
+  "RESERVATION": [
+   "reservation_state"
+  ],
+  "MONTHLY_PERMIT": [
+   "is_expired"
+  ],
+  "PAYMENT": [
+   "total_amount"
+  ],
+  "COUPON": [
+   "times_used"
+  ],
+  "CORPORATE_ALLOCATION": [
+   "quota_used"
+  ],
+  "WAITLIST": [
+   "position"
+  ],
+  "TICKET": [
+   "is_lost"
+  ],
+  "INVOICE": [
+   "invoice_total"
+  ],
+  "PARKING_LOT": [
+   "capacity"
+  ],
+  "PARKING_LEVEL": [
+   "capacity"
+  ],
+  "PARKING_ZONE": [
+   "capacity"
+  ],
+  "DEVICE": [
+   "last_service_date"
+  ],
+  "VIOLATION": [
+   "payment_status"
+  ],
+  "CASH_DRAWER_SESSION": [
+   "expected_balance"
+  ]
+ },
+ "specializations": [
+  {
+   "superclass": "DEVICE",
+   "subclasses": [
+    "CAMERA",
+    "PAYMENT_KIOSK",
+    "EV_CHARGER",
+    "SENSOR"
+   ],
+   "disjoint": true,
+   "total": false,
+   "defining_attribute": "device_kind",
+   "mapping": "option 8A (superclass table + one table per subclass)"
+  }
+ ],
+ "notation": "1N"
+}
