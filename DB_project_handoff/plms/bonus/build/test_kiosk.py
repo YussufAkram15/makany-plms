@@ -5,7 +5,7 @@ Run:  .venv/bin/python bonus/build/test_kiosk.py"""
 import os, sys
 import oracledb
 
-ROOT = "/home/yussuf/Desktop/DB_project"
+ROOT = str(__import__("pathlib").Path(__file__).resolve().parents[4])   # the folder that holds .env (four levels above build/)
 env = dict(l.rstrip("\n").split("=", 1) for l in open(os.path.join(ROOT, ".env")) if "=" in l)
 DSN, DP = env["DB_DSN"], env["DEMO_PWD"]
 P = oracledb.connect(user="parking", password=env["PARKING_PWD"], dsn=DSN)

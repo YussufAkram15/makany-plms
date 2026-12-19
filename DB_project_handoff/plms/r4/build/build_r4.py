@@ -14,7 +14,7 @@ from docx.shared import Pt, Mm, RGBColor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 R4 = os.path.dirname(HERE)
-ROOT = "/home/yussuf/Desktop/DB_project"
+ROOT = str(__import__("pathlib").Path(__file__).resolve().parents[4])   # the folder that holds .env (four levels above build/)
 sys.path.insert(0, HERE)
 from reports_def import REPORTS, SHARED_RA
 

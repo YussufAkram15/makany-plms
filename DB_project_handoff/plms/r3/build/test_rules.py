@@ -4,7 +4,7 @@ Every change is rolled back, so the data stays as loaded.  Run after the sample 
 Exit code 1 if any rule fails to reject its bad row (or a positive control fails)."""
 import os, sys, re, oracledb
 
-ROOT = "/home/yussuf/Desktop/DB_project"
+ROOT = str(__import__("pathlib").Path(__file__).resolve().parents[4])   # the folder that holds .env (four levels above build/)
 env = dict(l.rstrip("\n").split("=", 1) for l in open(os.path.join(ROOT, ".env")) if "=" in l)
 con = oracledb.connect(user="parking", password=env["PARKING_PWD"], dsn=env["DB_DSN"])
 cur = con.cursor()

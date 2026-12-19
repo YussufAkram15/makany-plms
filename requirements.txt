@@ -1,0 +1,6 @@
+# Python packages used by the build scripts, the tests and the GUI (Python 3.12; the GUI also needs tkinter: sudo apt install python3-tk)
+oracledb>=26.2
+customtkinter>=6.0
+reportlab>=5.1
+python-docx>=1.2
+pillow>=13.0

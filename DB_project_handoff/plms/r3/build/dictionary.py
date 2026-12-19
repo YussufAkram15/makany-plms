@@ -11,7 +11,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Pt, Mm, RGBColor
 
-ROOT = "/home/yussuf/Desktop/DB_project"
+ROOT = str(__import__("pathlib").Path(__file__).resolve().parents[4])   # the folder that holds .env (four levels above build/)
 PLMS = os.path.join(ROOT, "DB_project_handoff", "plms")
 M = json.load(open(os.path.join(PLMS, "r2", "model.json")))
 ER = json.load(open(os.path.join(PLMS, "r2", "er_conceptual.json")))

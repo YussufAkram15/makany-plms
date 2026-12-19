@@ -7,7 +7,7 @@ import oracledb
 import plms_db as pdb
 DEMO_APP_PASSWORD = "Demo#2026"      # the public sample-account password (documented in the Bonus report)
 
-ROOT = "/home/yussuf/Desktop/DB_project"
+ROOT = str(__import__("pathlib").Path(__file__).resolve().parents[4])   # the folder that holds .env (four levels above build/)
 env = dict(l.rstrip("\n").split("=", 1) for l in open(os.path.join(ROOT, ".env")) if "=" in l)
 DSN, DP = env["DB_DSN"], env["DEMO_PWD"]
 P = oracledb.connect(user="parking", password=env["PARKING_PWD"], dsn=DSN)

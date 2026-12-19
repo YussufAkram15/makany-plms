@@ -3,7 +3,7 @@ Run:  .venv/bin/python r3/build/check_db.py   (database must be running: ./db-on
 Exit code 1 if anything differs."""
 import json, os, sys, oracledb
 
-ROOT = "/home/yussuf/Desktop/DB_project"
+ROOT = str(__import__("pathlib").Path(__file__).resolve().parents[4])   # the folder that holds .env (four levels above build/)
 PLMS = os.path.join(ROOT, "DB_project_handoff", "plms")
 env = dict(l.rstrip("\n").split("=", 1) for l in open(os.path.join(ROOT, ".env")) if "=" in l)
 m = json.load(open(os.path.join(PLMS, "r2", "model.json")))

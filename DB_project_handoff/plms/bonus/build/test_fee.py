@@ -1,6 +1,6 @@
 """Bonus gate: FN_EXIT_FEE (FR-70) reproduces every stored session payment.  Run:  .venv/bin/python bonus/build/test_fee.py"""
 import os, sys, oracledb
-env = dict(l.rstrip("\n").split("=", 1) for l in open("/home/yussuf/Desktop/DB_project/.env") if "=" in l)
+env = dict(l.rstrip("\n").split("=", 1) for l in open(__import__("pathlib").Path(__file__).resolve().parents[4] / ".env") if "=" in l)
 cur = oracledb.connect(user="parking", password=env["PARKING_PWD"], dsn=env["DB_DSN"]).cursor()
 cur.execute("""select count(*), sum(case when abs(fn_exit_fee(s.parking_session_id) - p.base_amount) <= 0.011 then 1 else 0 end)
    from payment p join parking_session s on s.parking_session_id = p.parking_session_id where s.exit_time is not null""")

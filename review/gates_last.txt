@@ -1,4 +1,4 @@
-# gates run Sat 19 Dec 16:24
+# gates run Sat 19 Dec 16:34
 PASS  RESULT: all structure checks passed   <- DB_project_handoff/plms/r3/build/check_db.py
 PASS  51 tests, 51 passed, 0 failed   <- DB_project_handoff/plms/r3/build/test_rules.py
 PASS  PASS  the second refund waited for the first: True; then: ORA-20004: R04: refunds of this payment would exceed the amoun   <- DB_project_handoff/plms/r3/build/test_refund_race.py

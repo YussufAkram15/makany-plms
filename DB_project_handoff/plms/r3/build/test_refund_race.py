@@ -2,7 +2,7 @@
 Adds one refund row in each session (never committed by the first until the check) and removes everything it added.  Run: .venv/bin/python r3/build/test_refund_race.py"""
 import datetime as dt, os, sys, threading, time
 import oracledb
-ROOT = "/home/yussuf/Desktop/DB_project"
+ROOT = str(__import__("pathlib").Path(__file__).resolve().parents[4])   # the folder that holds .env (four levels above build/)
 env = dict(l.rstrip("\n").split("=", 1) for l in open(os.path.join(ROOT, ".env")) if "=" in l)
 def con(): return oracledb.connect(user="parking", password=env["PARKING_PWD"], dsn=env["DB_DSN"])
 A, B = con(), con()
