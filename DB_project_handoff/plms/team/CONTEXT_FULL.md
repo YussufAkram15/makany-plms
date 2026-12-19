@@ -137,12 +137,12 @@ DB_project_handoff/                the Dec 17 handoff from Claude Duet (H/)
   plms/team/archive/               original Duet CLAUDE.md (superseded)
   spec/                            course spec PDF + text copy
   plms/decisions.md                decision log (the one to append to)
-  plms/r1/                         SRS v1.1 (pdf, docx), R1_changes_v1.1.md, TA question sheet (docx)
+  plms/r1/                         SRS (see PRINT_LIST.md), TA question sheet (docx)
   plms/r1/build/                   docx generator (node + docx package; config.json holds cover names)
   plms/r2/                         ERD (A3 pdf, drawio), model.json, er_conceptual.json, CSVs, R2_notes.md
   plms/r2/build/                   model.py (edit model here), chen.py (ERD), mapping.py, report.py, erd.py, make_erd.py
   plms/r3/                         mapping diagram (A3), mapping + normalization report (pdf, docx)
-  plms/team/                       PROJECT_CONTEXT.md, README_what_each_file_is.txt, review summary picture
+  plms/team/                       PROJECT_CONTEXT.md, CONTEXT_FULL.md, review summary picture
 ```
 Build scripts were written for `/mnt/project-files/plms/` (2 hard-coded paths in r1/build and
 r2/build). Change those paths before rerunning.
