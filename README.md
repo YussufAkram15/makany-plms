@@ -94,7 +94,8 @@ All documents are PDFs (the `.docx` sources sit next to them). Paths are relativ
 ├── db-on.sh / db-off.sh       start / stop the Oracle container
 ├── rules/                     the course rules (what the instructor expects), one file per part: erd.md, mapping.md, sql.md, ...
 ├── review/                    work rules (WORKFLOW.md), the TA questions (report.md) and the status of the latest fix rounds
-│   └── swarm/                 the independent reviews, each with a resolution table at the end
+│   ├── OPEN_ITEMS.md          what is still Partly or Open after the independent reviews
+│   └── swarm/                 FIX_BATCH_STATUS.md, the live status note
 └── DB_project_handoff/plms/
     ├── decisions.md           every design decision, with its reason and date
     ├── README_database.md     build order of the SQL scripts
@@ -319,7 +320,7 @@ Passing the gates does not replace a human review. The work rules are in [`revie
 
 ## 10. Status and known limits
 
-The independent reviews and the resolution of every finding are in [`review/swarm/`](review/swarm/). Still open or stated as limits:
+The independent reviews found and fixed many issues. What is still Partly or Open is listed in [`review/OPEN_ITEMS.md`](review/OPEN_ITEMS.md), and the live status is in [`review/swarm/FIX_BATCH_STATUS.md`](review/swarm/FIX_BATCH_STATUS.md). The full review reports are kept by the author. The main open points and stated limits:
 
 - **R4 screenshots:** seven reports (1, 2, 3a, 11, 12, 13, 16) depend on today's date and are re-captured on the last day before printing.
 - **ERD page 1:** the overview page is dense (small text on A3). A group-map alternative exists; the choice depends on the instructor's rule.

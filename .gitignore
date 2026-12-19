@@ -28,3 +28,12 @@ DB_project_handoff/plms/team/PLMS_CONTEXT_2026-12-18.md
 DB_project_handoff/plms/team/README_what_each_file_is.txt
 DB_project_handoff/plms/team/archive/
 DB_project_handoff/plms/r1/R1_changes_v1.1.md
+# full review reports, generated outputs and old files the team does not use (kept on the author's machine)
+review/swarm/*
+!review/swarm/FIX_BATCH_STATUS.md
+review/gates_last.txt
+DB_project_handoff/plms/r1/old/
+DB_project_handoff/plms/r4/output/
+DB_project_handoff/plms/team/team_review_summary.png
+DB_project_handoff/plms/team/PLMS_team_setup_guide.pdf
+DB_project_handoff/plms/r2/Makany_ERD_overview_options_A3.pdf
