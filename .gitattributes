@@ -1,0 +1,7 @@
+# Scripts and SQL must keep Unix (LF) line endings, also when cloned on Windows
+# (CRLF breaks the bash scripts: "\r: command not found").
+*.sh   text eol=lf
+*.sql  text eol=lf
+*.py   text eol=lf
+*.js   text eol=lf
+*.md   text eol=lf
