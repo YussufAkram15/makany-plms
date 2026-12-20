@@ -315,18 +315,23 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
         v_perm_id := NULL;
       END;
 
-      -- Pick and lock the first AVAILABLE space in this lot that has a valid tariff today
+      -- Pick and lock the first AVAILABLE standard space of this lot that has a valid tariff and is not held by a booking that is still to come
+      -- (a walk-in is not parked in an accessible, premium or charging space: that would break the space type and its price multiplier)
       FOR rec IN (
         SELECT sp.parking_space_id, sp.parking_zone_id, z.zone_name, sp.space_number
           FROM parking_space sp
           JOIN parking_zone z ON z.parking_zone_id = sp.parking_zone_id
           JOIN parking_level lv ON lv.parking_level_id = z.parking_level_id
+          JOIN space_type st ON st.space_type_id = sp.space_type_id
          WHERE lv.parking_lot_id = v_klot
            AND sp.space_status = 'AVAILABLE'
+           AND st.type_name = 'STANDARD'
+           AND NOT EXISTS (SELECT 1 FROM reservation r WHERE r.parking_space_id = sp.parking_space_id AND r.cancelled_at IS NULL AND r.end_time > v_now
+                              AND NOT EXISTS (SELECT 1 FROM parking_session u WHERE u.reservation_id = r.reservation_id))
            AND EXISTS (SELECT 1 FROM tariff t
                         WHERE t.parking_zone_id = sp.parking_zone_id
                           AND t.valid_from <= TRUNC(CAST(v_now AS DATE))
-                          AND (t.valid_to IS NULL OR t.valid_to >= TRUNC(CAST(v_now AS DATE))))
+                          AND (t.valid_to IS NULL OR t.valid_to > CAST(v_now AS DATE)))     -- the same test as R08 (valid_to is the first day it no longer applies)
          ORDER BY lv.level_number, z.zone_code, sp.space_number
       ) LOOP
         BEGIN
@@ -355,7 +360,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
       SELECT tariff_id INTO v_tariff FROM tariff
        WHERE parking_zone_id = v_zone_id
          AND valid_from <= TRUNC(CAST(v_now AS DATE))
-         AND (valid_to IS NULL OR valid_to >= TRUNC(CAST(v_now AS DATE)))
+         AND (valid_to IS NULL OR valid_to > CAST(v_now AS DATE))
        ORDER BY valid_from DESC FETCH FIRST 1 ROWS ONLY;
     EXCEPTION WHEN NO_DATA_FOUND THEN
       RAISE_APPLICATION_ERROR(-20137, 'No active tariff is configured for this zone. Please ask the cashier.');

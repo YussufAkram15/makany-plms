@@ -144,14 +144,30 @@ class TableTab:
                 c=cid,
             )
             vrow = cur.fetchone()
-            plate = vrow[0] if vrow else "UNASSIGNED"
         except Exception:
             return
+        if not vrow:                       # a new customer has no vehicle yet: a pass without a plate would never be accepted at the gate
+            return
+        plate = vrow[0]
+        result = {}
 
-        def _done(ok, _path, msg):
-            self.tree.after(0, lambda: self.status(f"INSERT: 1 row(s). {msg}", ok=ok))
+        def _done(ok, _path, msg):         # runs in the worker thread: only store the result, Tkinter is touched by the main thread (poll below)
+            result["r"] = (ok, msg)
+
+        def _poll():
+            try:
+                if not self.tree.winfo_exists():
+                    return
+                if "r" in result:
+                    ok, msg = result["r"]
+                    self.status(f"INSERT: 1 row(s). {msg}", ok=ok)
+                else:
+                    self.tree.after(300, _poll)
+            except Exception:
+                pass
 
         issue_and_email_qr_pass_async(cid, name, email, plate, callback=_done)
+        self.tree.after(300, _poll)
 
     def update(self):
         self.run("UPDATE", lambda: self.db.update(self.table, self.key(), self.form(), self.original))

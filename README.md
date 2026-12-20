@@ -76,9 +76,9 @@ All documents are PDFs (the `.docx` sources sit next to them). Paths are relativ
 | R3 mapping and normalization | [`r3/Makany_R3_mapping_normalization.pdf`](DB_project_handoff/plms/r3/Makany_R3_mapping_normalization.pdf) | 27 |
 | R3 mapping diagram (A3) | [`r3/Makany_mapping_A3.pdf`](DB_project_handoff/plms/r3/Makany_mapping_A3.pdf) | 12 |
 | R3 data dictionary | [`r3/Makany_R3_data_dictionary.pdf`](DB_project_handoff/plms/r3/Makany_R3_data_dictionary.pdf) | 30 |
-| R3 SQL coding and database-state screenshots | [`r3/Makany_R3_SQL_code.pdf`](DB_project_handoff/plms/r3/Makany_R3_SQL_code.pdf) | 60 |
+| R3 SQL coding and database-state screenshots | [`r3/Makany_R3_SQL_code.pdf`](DB_project_handoff/plms/r3/Makany_R3_SQL_code.pdf) | 63 |
 | R4 reports, algebra and screenshots | [`r4/Makany_R4_reports.pdf`](DB_project_handoff/plms/r4/Makany_R4_reports.pdf) | 30 |
-| Bonus report | [`bonus/Makany_Bonus_report.pdf`](DB_project_handoff/plms/bonus/Makany_Bonus_report.pdf) | 15 |
+| Bonus report | [`bonus/Makany_Bonus_report.pdf`](DB_project_handoff/plms/bonus/Makany_Bonus_report.pdf) | 16 |
 
 [`PRINT_LIST.md`](DB_project_handoff/plms/PRINT_LIST.md) says exactly which files to print and which not to.
 
@@ -315,7 +315,7 @@ r1/build/content.js + config.json ──► r1/build/make.sh ──► SRS
 | `test_kiosk.py` | 38 checks of the kiosk package, including two kiosks paying for one plate at the same moment |
 | `test_lot_map.py` | 22 checks of the live lot map: one row per space, colours equal `fn_space_status`, each role sees only its own rows, the map is read only |
 | `test_optimizer.py` | 57 checks of query optimization (Elmasri chapters 18 and 19): optimizer statistics and indexes, the access path or join algorithm each `EXPLAIN PLAN` case must show, same rows with and without a hint, the optimizer chooses the cheaper plan, selectivity estimates near the real counts, external sort cost |
-| `test_qr_flow.py --live` | 17 checks of the QR pass: pass image generated and read back, entry and a second entry refused, every QR stay priced by `FN_EXIT_FEE` (also in a Saudi lot, in SAR), an existing plate refused, payment; needs `qrcode` and `opencv-python` from `requirements.txt` |
+| `test_qr_flow.py --live` | 19 checks of the QR pass: pass image generated and read back, entry in a standard space, a second entry refused, the kiosk of another lot refused, every QR stay priced by `FN_EXIT_FEE` (also in a Saudi lot, in SAR), an existing plate refused, payment; needs `qrcode` and `opencv-python` from `requirements.txt` |
 
 Passing the gates does not replace a human review. The work rules are in [`review/WORKFLOW.md`](review/WORKFLOW.md): a phase is not called done without machine checks, negative tests and an independent review, and the only status words are Fixed, Partly, Open and Not checked.
 

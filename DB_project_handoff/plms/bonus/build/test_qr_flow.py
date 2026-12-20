@@ -83,6 +83,9 @@ def run_live_checks():
         sid = int(ent["session_id"])
         check("live QR_ENTER opens session + ticket", sid > 0 and ent["ticket_no"].startswith("QR-"), f"sid={sid} space={ent['space_no']}")
 
+        sp_type = pc.execute("""SELECT st.type_name FROM parking_session s JOIN parking_space sp ON sp.parking_space_id = s.parking_space_id
+                                JOIN space_type st ON st.space_type_id = sp.space_type_id WHERE s.parking_session_id = :s""", s=sid).fetchone()[0]
+        check("live QR_ENTER puts a walk-in in a STANDARD space (never accessible, premium or charging)", sp_type == "STANDARD", sp_type)
         try:
             K.qr_enter(qr, kiosk_id)
             check("live duplicate QR_ENTER refused", False, "accepted")
@@ -98,6 +101,13 @@ def run_live_checks():
         check("live QR stay is priced by FN_EXIT_FEE, the same fee as any other stay (no special QR rate)", abs(float(q["fee"]) - exp) < 0.011, f"{q['fee']} vs {exp}")
         check("live QR fee for 3 hours is a real tariff amount: above 0 and nowhere near 10,000 per hour", 0 < float(q["fee"]) < 1000, f"{q['fee']} {q['currency']}")
 
+        other_k = pc.execute("""SELECT d.device_id FROM payment_kiosk k JOIN device d ON d.device_id = k.device_id AND d.device_status = 'ACTIVE'
+                                WHERE d.parking_lot_id <> (SELECT parking_lot_id FROM device WHERE device_id = :k) FETCH FIRST 1 ROWS ONLY""", k=kiosk_id).fetchone()
+        try:
+            K.qr_quote(qr, other_k[0])
+            check("live QR_QUOTE at the kiosk of another lot is refused", False, "accepted")
+        except oracledb.DatabaseError as e:
+            check("live QR_QUOTE at the kiosk of another lot is refused (ORA-20132)", "ORA-20132" in str(e))
         pid, total = K.kiosk_pay(q["plate"], kiosk_id, "CARD", q["total"])
         ex = pc.execute("SELECT exit_time FROM parking_session WHERE parking_session_id = :s", s=sid).fetchone()[0]
         check("live PAY closes QR session and opens exit barrier", ex is not None, f"pid={pid} total={total}")

@@ -146,12 +146,23 @@ class Kiosk:
             on_scan=self._handle_qr_entry,
         )
 
+    def _refuse(self, text):
+        """Show a refusal on the current screen; when that screen has no message label any more (for example after registration), go back to the first screen with the message."""
+        lbl = getattr(self, "msg", None)
+        try:
+            if lbl is not None and lbl.winfo_exists():
+                lbl.configure(text=text, text_color=RED)
+                return
+        except Exception:
+            pass
+        self.step_plate(text)
+
     def _handle_qr_entry(self, qr_payload):
         try:
             info = self.db.qr_enter(qr_payload, self.kiosk_id())
         except oracledb.DatabaseError as e:
             self.db.rollback()
-            self.msg.configure(text=f"BARRIER REMAINS CLOSED: {kiosk_text(e)}", text_color=RED)
+            self._refuse(f"BARRIER REMAINS CLOSED: {kiosk_text(e)}")
             return
         self.step_entered(info)
 
@@ -195,7 +206,7 @@ class Kiosk:
         try:
             q = self.db.qr_quote(qr_payload, self.kiosk_id())
         except oracledb.DatabaseError as e:
-            self.msg.configure(text=f"BARRIER REMAINS CLOSED: {kiosk_text(e)}", text_color=RED)
+            self._refuse(f"BARRIER REMAINS CLOSED: {kiosk_text(e)}")
             return
         self.quote, self.plate_text = q, q["plate"].upper()
         self.step_pay()
@@ -342,7 +353,10 @@ class Kiosk:
             return
 
         driver_name = f"{vals['first_name']} {vals['last_name']}".strip()
-        pass_path = save_parking_pass(res["customer_id"], driver_name, res["plate"], qr_payload=res["qr_code"])
+        try:
+            pass_path = save_parking_pass(res["customer_id"], driver_name, res["plate"], qr_payload=res["qr_code"])
+        except Exception:                      # the customer is already saved: show the registration screen without the picture, never leave the form open
+            pass_path = None
         self.step_registered(res, driver_name, vals["email"], pass_path)
 
     def step_registered(self, res, driver_name, email, pass_path):
@@ -364,13 +378,25 @@ class Kiosk:
                                 font=ctk.CTkFont(size=14, weight="bold"), text_color=TEAL_DARK, wraplength=680)
         mail_lbl.pack(pady=(8, 4))
 
-        def _on_mail_done(ok, _path, status_msg):
-            def _update():
-                if mail_lbl.winfo_exists():
+        mail_result = {}
+
+        def _on_mail_done(ok, _path, status_msg):         # runs in the worker thread: it only stores the result, Tkinter is touched by the main thread below
+            mail_result["r"] = (ok, status_msg)
+
+        def _poll_mail():
+            try:
+                if not mail_lbl.winfo_exists():
+                    return
+                if "r" in mail_result:
+                    ok, status_msg = mail_result["r"]
                     mail_lbl.configure(text=status_msg, text_color=GREEN if ok else SLATE)
-            self.app.after(0, _update)
+                else:
+                    self.app.after(300, _poll_mail)
+            except Exception:
+                pass
 
         issue_and_email_qr_pass_async(res["customer_id"], driver_name, email, res["plate"], qr_payload=res["qr_code"], callback=_on_mail_done)
+        self.app.after(300, _poll_mail)
 
         btns = ctk.CTkFrame(self.card, fg_color="transparent")
         btns.pack(pady=10)
