@@ -24,6 +24,10 @@ chk("P-01 vehicles with overlapping sessions", """SELECT COUNT(*) FROM parking_s
   AND b.entry_time < NVL(a.exit_time, TIMESTAMP '9999-12-31 00:00:00') AND a.entry_time < NVL(b.exit_time, TIMESTAMP '9999-12-31 00:00:00')""")
 chk("P-01 spaces with overlapping sessions", """SELECT COUNT(*) FROM parking_session a JOIN parking_session b ON b.parking_space_id=a.parking_space_id AND b.parking_session_id>a.parking_session_id
   AND b.entry_time < NVL(a.exit_time, TIMESTAMP '9999-12-31 00:00:00') AND a.entry_time < NVL(b.exit_time, TIMESTAMP '9999-12-31 00:00:00')""")
+chk("P-01b stays that overlap a paid booking of their space (R25, as of the data date 18 Dec 15:30; fn_now would move the date)", """SELECT COUNT(*) FROM parking_session a JOIN reservation r ON r.parking_space_id=a.parking_space_id AND r.cancelled_at IS NULL
+  AND (a.reservation_id IS NULL OR a.reservation_id <> r.reservation_id) AND r.start_time < NVL(a.exit_time, TIMESTAMP '2026-12-18 15:30:00') AND a.entry_time < r.start_time + INTERVAL '30' MINUTE
+  WHERE NOT EXISTS (SELECT 1 FROM parking_session u WHERE u.reservation_id=r.reservation_id)
+  AND EXISTS (SELECT 1 FROM payment p JOIN payment_transaction t ON t.payment_id=p.payment_id WHERE p.reservation_id=r.reservation_id AND t.txn_status='APPROVED')""")
 chk("R24 permits with two vehicles inside at once", """SELECT COUNT(*) FROM parking_session a JOIN parking_session b ON b.monthly_permit_id=a.monthly_permit_id AND b.parking_session_id>a.parking_session_id
   AND b.entry_time < NVL(a.exit_time, TIMESTAMP '9999-12-31 00:00:00') AND a.entry_time < NVL(b.exit_time, TIMESTAMP '9999-12-31 00:00:00')""")
 chk("P-02 permit sessions outside the permit's status or dates", """SELECT COUNT(*) FROM parking_session s JOIN monthly_permit m ON m.monthly_permit_id=s.monthly_permit_id

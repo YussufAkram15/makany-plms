@@ -57,6 +57,11 @@ EXPLAIN PLAN FOR
 SELECT /*+ NO_EXPAND */ * FROM vehicle WHERE vehicle_id = 10 OR REPLACE(UPPER(plate_number), ' ', '') = 'ABC1234';
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
+-- [or_natural] outline point 13, 16: Optimizer's own choice for the OR. The same OR without a hint: the optimizer takes the cheapest of the two plans above
+EXPLAIN PLAN FOR
+SELECT * FROM vehicle WHERE vehicle_id = 10 OR REPLACE(UPPER(plate_number), ' ', '') = 'ABC1234';
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
+
 -- [or_full] outline point 13: Disjunction, no index on both sides. OR on a small table: one linear scan is cheapest
 EXPLAIN PLAN FOR
 SELECT * FROM monthly_permit WHERE permit_status = 'SUSPENDED' OR end_date = DATE '2026-12-31';
@@ -109,17 +114,17 @@ SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
 -- [join_merge] outline point 8, 9: Sort-merge join. Both inputs are sorted on the join column (sorting phase), then merged (merging phase)
 EXPLAIN PLAN FOR
-SELECT /*+ USE_MERGE(s p) */ s.entry_time, p.created_at FROM parking_session s JOIN payment p ON p.parking_session_id = s.parking_session_id;
+SELECT /*+ LEADING(p s) USE_MERGE(s) */ s.entry_time, p.created_at FROM parking_session s JOIN payment p ON p.parking_session_id = s.parking_session_id;
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
 -- [join_hash] outline point 16: Hash join. The same join with a hash table on the smaller input
 EXPLAIN PLAN FOR
-SELECT /*+ USE_HASH(s p) */ s.entry_time, p.created_at FROM parking_session s JOIN payment p ON p.parking_session_id = s.parking_session_id;
+SELECT /*+ LEADING(p s) USE_HASH(s) */ s.entry_time, p.created_at FROM parking_session s JOIN payment p ON p.parking_session_id = s.parking_session_id;
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
 -- [join_nl] outline point 16: Nested-loop join. The same join, one index probe per outer row
 EXPLAIN PLAN FOR
-SELECT /*+ USE_NL(s p) */ s.entry_time, p.created_at FROM parking_session s JOIN payment p ON p.parking_session_id = s.parking_session_id;
+SELECT /*+ LEADING(p s) USE_NL(s) */ s.entry_time, p.created_at FROM parking_session s JOIN payment p ON p.parking_session_id = s.parking_session_id;
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
 -- [sort_order] outline point 7: Sorting a table. ORDER BY on a column without an index: the whole table is sorted

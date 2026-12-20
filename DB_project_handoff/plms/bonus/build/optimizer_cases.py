@@ -2,7 +2,7 @@
 Each case is a read-only query, the outline point it shows and what its EXPLAIN PLAN must contain.  test_optimizer.py runs them as a gate and
 writes the readable evidence (bonus/optimizer/plans.txt and bonus/optimizer/demo.sql) with --write.  All dates are fixed, so a plan does not depend on today."""
 
-PAY_RANGE = "p.created_at >= TIMESTAMP '2026-12-17 00:00:00'"      # 14 of 860 payments: selective
+PAY_RANGE = "p.created_at >= TIMESTAMP '2026-12-17 00:00:00'"      # selective: about 3% of the payments (the optimizer expects 14, 27 really qualify)
 JOIN_SQL = "s.entry_time, p.created_at FROM parking_session s JOIN payment p ON p.parking_session_id = s.parking_session_id"
 
 # key -> dict(point, method, title, sql, ops=[...must appear], objs=[...must appear], no_ops=[...must not appear])
@@ -34,6 +34,8 @@ CASES = {
     "or_bitmap": dict(point="13", method="Disjunction as a union of record pointers", title="OR: the rowids of both indexes are merged (BITMAP OR)",
         sql="SELECT /*+ NO_EXPAND */ * FROM vehicle WHERE vehicle_id = 10 OR REPLACE(UPPER(plate_number), ' ', '') = 'ABC1234'",
         ops=["BITMAP OR"], objs=["PK_VEHICLE", "IX_VEHICLE_PLATE_NORM"]),
+    "or_natural": dict(point="13, 16", method="Optimizer's own choice for the OR", title="The same OR without a hint: the optimizer takes the cheapest of the two plans above",
+        sql="SELECT * FROM vehicle WHERE vehicle_id = 10 OR REPLACE(UPPER(plate_number), ' ', '') = 'ABC1234'", ops=["TABLE ACCESS BY INDEX ROWID"], objs=["IX_VEHICLE_PLATE_NORM"]),
     "or_full": dict(point="13", method="Disjunction, no index on both sides", title="OR on a small table: one linear scan is cheapest",
         sql="SELECT * FROM monthly_permit WHERE permit_status = 'SUSPENDED' OR end_date = DATE '2026-12-31'", ops=["TABLE ACCESS FULL"], objs=["MONTHLY_PERMIT"]),
     # ---- 3 and 4: query blocks, correlated and uncorrelated subqueries
@@ -61,17 +63,17 @@ CASES = {
     "join_natural": dict(point="16", method="Optimizer's own choice", title="Sessions joined to payments, no hint: the cheapest plan is chosen",
         sql=f"SELECT {JOIN_SQL}", ops=["JOIN"]),
     "join_merge": dict(point="8, 9", method="Sort-merge join", title="Both inputs are sorted on the join column (sorting phase), then merged (merging phase)",
-        sql=f"SELECT /*+ USE_MERGE(s p) */ {JOIN_SQL}", ops=["MERGE JOIN", "SORT JOIN"]),
+        sql=f"SELECT /*+ LEADING(p s) USE_MERGE(s) */ {JOIN_SQL}", ops=["MERGE JOIN", "SORT JOIN"]),
     "join_hash": dict(point="16", method="Hash join", title="The same join with a hash table on the smaller input",
-        sql=f"SELECT /*+ USE_HASH(s p) */ {JOIN_SQL}", ops=["HASH JOIN"]),
+        sql=f"SELECT /*+ LEADING(p s) USE_HASH(s) */ {JOIN_SQL}", ops=["HASH JOIN"]),
     "join_nl": dict(point="16", method="Nested-loop join", title="The same join, one index probe per outer row",
-        sql=f"SELECT /*+ USE_NL(s p) */ {JOIN_SQL}", ops=["NESTED LOOPS"]),
+        sql=f"SELECT /*+ LEADING(p s) USE_NL(s) */ {JOIN_SQL}", ops=["NESTED LOOPS"]),
     "sort_order": dict(point="7", method="Sorting a table", title="ORDER BY on a column without an index: the whole table is sorted",
         sql="SELECT * FROM parking_session ORDER BY entry_time DESC, vehicle_id", ops=["SORT ORDER BY", "TABLE ACCESS FULL"]),
 }
 
 # the same rows must come back whatever the access path or algorithm (the optimizer changes the cost, never the answer)
-SAME_ROWS = [("s1_linear", "s6_secondary"), ("or_concat", "or_bitmap"), ("sq_unnested", "sq_filter"), ("join_merge", "join_hash"),
+SAME_ROWS = [("s1_linear", "s6_secondary"), ("or_concat", "or_bitmap"), ("or_natural", "or_concat"), ("sq_unnested", "sq_filter"), ("join_merge", "join_hash"),
              ("join_hash", "join_nl"), ("semi_nl", "semi_hash"), ("anti_nl", "anti_hash"), ("anti_nl", "anti_notin")]
 
 # point 15: a condition, the table it is on (selectivity = rows that qualify / rows of the table)
@@ -85,4 +87,5 @@ SELECTIVITY = [
 
 # point 10: external sorting of these tables (b = blocks from the catalog)
 SORT_TABLES = ["parking_session", "payment", "audit_log"]
+SORT_BIG = [10000, 1000000]       # blocks of a table that really needs an external sort (the sample tables are tiny: Oracle sorts them in memory)
 SORT_BUFFERS = [3, 5, 10]

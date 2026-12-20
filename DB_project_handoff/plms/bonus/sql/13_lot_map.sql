@@ -3,6 +3,7 @@
 -- No table, column or rule changes: the views only read existing tables, and the status comes from fn_space_status (04_triggers.sql),
 -- the same function the triggers use, so the map can never disagree with the database rules.
 -- Minutes parked are measured with the time of the lot (fn_lot_now), as the kiosk does: stored times are the wall-clock time of the lot.
+-- The clock is read only for a space that has a car, and through a scalar subquery so Oracle caches it per lot (not once per row).
 
 -- ===== staff map (admin, cashier, floor): every lot, with the plate of the car in the space =====
 CREATE OR REPLACE VIEW v_lot_map AS
@@ -11,7 +12,7 @@ SELECT l.parking_lot_id, l.lot_name, lv.level_number,
        z.zone_code, s.parking_space_id, s.space_number,
        fn_space_status(s.parking_space_id) AS live_status,
        ps.parking_session_id, v.plate_number, ps.entry_time,
-       ROUND((CAST(fn_lot_now(l.parking_lot_id) AS DATE) - CAST(ps.entry_time AS DATE)) * 1440) AS minutes_parked
+       CASE WHEN ps.entry_time IS NOT NULL THEN ROUND((CAST((SELECT fn_lot_now(l.parking_lot_id) FROM dual) AS DATE) - CAST(ps.entry_time AS DATE)) * 1440) END AS minutes_parked
 FROM parking_lot l
 JOIN parking_level lv ON lv.parking_lot_id = l.parking_lot_id
 JOIN parking_zone z ON z.parking_level_id = lv.parking_level_id
@@ -27,7 +28,7 @@ SELECT l.parking_lot_id, l.lot_name, lv.level_number,
        z.zone_code, s.parking_space_id, s.space_number,
        fn_space_status(s.parking_space_id) AS live_status,
        ps.parking_session_id, ps.vehicle_id, ps.entry_time,
-       ROUND((CAST(fn_lot_now(l.parking_lot_id) AS DATE) - CAST(ps.entry_time AS DATE)) * 1440) AS minutes_parked
+       CASE WHEN ps.entry_time IS NOT NULL THEN ROUND((CAST((SELECT fn_lot_now(l.parking_lot_id) FROM dual) AS DATE) - CAST(ps.entry_time AS DATE)) * 1440) END AS minutes_parked
 FROM parking_lot l
 JOIN parking_level lv ON lv.parking_lot_id = l.parking_lot_id
 JOIN parking_zone z ON z.parking_level_id = lv.parking_level_id

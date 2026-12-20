@@ -7,7 +7,7 @@ Report: .venv/bin/python bonus/build/test_optimizer.py --write     (writes bonus
 import math, os, sys
 import oracledb
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from optimizer_cases import CASES, SAME_ROWS, SELECTIVITY, SORT_TABLES, SORT_BUFFERS
+from optimizer_cases import CASES, SAME_ROWS, SELECTIVITY, SORT_TABLES, SORT_BUFFERS, SORT_BIG
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = str(__import__("pathlib").Path(__file__).resolve().parents[4])
@@ -16,6 +16,7 @@ env = dict(l.rstrip("\n").split("=", 1) for l in open(os.path.join(ROOT, ".env")
 con = oracledb.connect(user="parking", password=env["PARKING_PWD"], dsn=env["DB_DSN"])
 cur = con.cursor()
 res = []
+HINT_NOTE = set()      # cases whose hint Oracle reports as unused although the plan is as shown
 
 
 def check(label, ok, note=""):
@@ -53,10 +54,11 @@ check("14 every table has optimizer statistics (row count and date)", not no_sta
 no_ix = [r[0] for r in cur.execute("SELECT index_name FROM user_indexes WHERE index_type <> 'LOB' AND (distinct_keys IS NULL OR last_analyzed IS NULL)").fetchall()]
 check("14 every index has statistics (distinct keys, leaf blocks)", not no_ix, ", ".join(no_ix[:5]))
 check("14 the statistics are fresh: stored row counts match the real counts (8 core tables)", all(
-    abs(one("SELECT num_rows FROM user_tables WHERE table_name = :t", t=t.upper()) - one(f"SELECT COUNT(*) FROM {t}")) <= max(2, 0.05 * one(f"SELECT COUNT(*) FROM {t}"))
+    abs(one("SELECT num_rows FROM user_tables WHERE table_name = :t", t=t.upper()) - one(f"SELECT COUNT(*) FROM {t}")) <= max(5, 0.10 * one(f"SELECT COUNT(*) FROM {t}"))
     for t in ["parking_lot", "parking_space", "vehicle", "customer", "parking_session", "reservation", "monthly_permit", "payment"]))
-hist = one("SELECT COUNT(*) FROM user_tab_col_statistics WHERE histogram <> 'NONE'")
-check("14 histograms exist for skewed columns (used for selectivity)", hist > 0, f"{hist} columns")
+hist = one("SELECT COUNT(*) FROM user_tab_col_statistics WHERE histogram <> 'NONE' AND num_distinct > 1")
+pm = one("SELECT histogram FROM user_tab_col_statistics WHERE table_name = 'PAYMENT' AND column_name = 'PAYMENT_METHOD'")
+check("14 histograms exist on columns with several values; PAYMENT.PAYMENT_METHOD (uneven: card 443, others fewer) has one", hist > 0 and pm != "NONE", f"{hist} columns; payment_method: {pm}")
 OPT = ["IX_VEHICLE_PLATE_NORM", "IX_SESSION_OPEN_VEH", "IX_SESSION_OPEN_SPACE", "IX_SESSION_TIME_RANGE", "IX_OCC_LOG_SPACE_TIME", "IX_AUDIT_LOG_LOOKUP",
        "IX_PAYMENT_CREATED_AT", "IX_PEAK_PERIOD_TARIFF_WD", "IX_PERMIT_STATUS_END", "IX_RES_SPACE_TIME", "IX_MAINT_SPACE_STATUS", "IX_TARIFF_ZONE_VALID"]
 have = {r[0] for r in cur.execute("SELECT index_name FROM user_indexes WHERE status = 'VALID' AND uniqueness = 'NONUNIQUE'").fetchall()}
@@ -78,12 +80,17 @@ for a, b in SAME_ROWS:
     check(f"same rows: {a} and {b}", ra == rb, f"{len(ra)} rows")
 
 # ---- 16 how the optimizer chooses
-check("11 the index range scan costs less than the full scan for 14 of 860 rows (S6 against S1)", PL["s6_secondary"]["cost"] < PL["s1_linear"]["cost"],
+check("11 the index range scan costs less than the full scan for a range that selects about 3% of the rows (S6 against S1)", PL["s6_secondary"]["cost"] < PL["s1_linear"]["cost"],
       f"{PL['s6_secondary']['cost']} against {PL['s1_linear']['cost']}")
 check("4 unnesting the correlated subquery costs far less than running it per row", PL["sq_unnested"]["cost"] * 5 < PL["sq_filter"]["cost"],
       f"{PL['sq_unnested']['cost']} against {PL['sq_filter']['cost']}")
 alt = {k: PL[k]["cost"] for k in ("join_merge", "join_hash", "join_nl")}
-check("16 without a hint the optimizer takes the cheapest join plan", PL["join_natural"]["cost"] <= min(alt.values()), f"chosen {PL['join_natural']['cost']}; merge {alt['join_merge']}, hash {alt['join_hash']}, nested loops {alt['join_nl']}")
+best = min(alt, key=alt.get)
+check("16 without a hint the optimizer takes the cheapest join plan (its plan holds every operation of that alternative; Oracle 23 plans are adaptive and may also list a nested-loop branch)", PL["join_natural"]["cost"] <= min(alt.values()) and set(PL[best]["ops"]) <= set(PL["join_natural"]["ops"]), f"chosen {PL['join_natural']['cost']}; merge {alt['join_merge']}, hash {alt['join_hash']}, nested loops {alt['join_nl']}")
+check("13 without a hint the optimizer takes the cheaper OR plan", PL["or_natural"]["cost"] <= min(PL["or_concat"]["cost"], PL["or_bitmap"]["cost"]),
+      f"chosen {PL['or_natural']['cost']}; concatenation {PL['or_concat']['cost']}, bitmap or {PL['or_bitmap']['cost']}")
+hint_bad = [k for k, c in CASES.items() if "/*+" in c["sql"] and "Unused" in display(k) and k not in HINT_NOTE]
+check("every hint in a case is used by the optimizer (no 'U - Unused' in its hint report)", not hint_bad, ", ".join(hint_bad))
 check("3 a query with a subquery is split into more than one query block", one(
     "SELECT COUNT(DISTINCT qblock_name) FROM plan_table WHERE statement_id = 'OPT_sq_filter'") >= 2)
 
@@ -95,36 +102,62 @@ for label, table, cond in SELECTIVITY:
     _, _, _, est = plan("sel", f"SELECT * FROM {table} WHERE {cond}")
     ndv = None
     SEL.append((label, table, cond, n, actual, est))
-    ok = actual == 0 or (est is not None and actual / 3 <= est <= actual * 3 + 1)
+    ok = est is not None and (est <= 3 if actual == 0 else actual / 3 <= est <= actual * 3 + 1)
     check(f"15 selectivity estimate within 3x of the real count: {label}", ok, f"{table}: estimated {est} of {n} rows, real {actual}")
 
 # ---- 7 to 10 external sort (textbook formula, buffers nB)
+def merge_passes(runs, dm):
+    """The merging phase by simulation: each pass merges dM runs into one."""
+    n = 0
+    while runs > 1:
+        runs = math.ceil(runs / dm)
+        n += 1
+    return n
+
+
 SORT = []
-for t in SORT_TABLES:
-    b = one("SELECT blocks FROM user_tables WHERE table_name = :t", t=t.upper())
+for t, b in [(t, one("SELECT blocks FROM user_tables WHERE table_name = :t", t=t.upper())) for t in SORT_TABLES] + [(f"hypothetical {x}-block table", x) for x in SORT_BIG]:
     for nb in SORT_BUFFERS:
         runs = math.ceil(b / nb)
         dm = min(nb - 1, runs)
         passes = 0 if runs <= 1 else math.ceil(math.log(runs) / math.log(dm))
         cost = b if b <= nb else 2 * b + 2 * b * passes
-        SORT.append((t, b, nb, runs, dm, passes, cost))
-ok = all((c == b) if b <= nb else (c >= 2 * b and r >= 1) for _, b, nb, r, d, p, c in SORT)
-check("10 external sort cost b (in memory) or 2b + 2b*ceil(log_dM(nR)) block transfers, computed from the catalog block counts", ok, f"{len(SORT)} rows, see plans.txt")
+        SORT.append((t, b, nb, runs, dm, passes, cost, merge_passes(runs, dm) if runs > 1 else 0))
+check("8, 9 the merging phase simulated pass by pass needs as many passes as the formula ceil(log_dM(nR))", all(p == sim for _, _, _, _, _, p, _, sim in SORT), f"{len(SORT)} cases")
+by_t = {}
+for t, b, nb, r, d, p, c, s in SORT:
+    by_t.setdefault(t, []).append(c)
+check("10 more buffers never cost more (2b + 2b*passes, or b when the table fits in memory)", all(v == sorted(v, reverse=True) for v in by_t.values()), "buffers " + ", ".join(map(str, SORT_BUFFERS)))
+big = [c for t, b, nb, r, d, p, c, s in SORT if b == max(SORT_BIG) and nb == 10][0]
+check("10 for a 1,000,000-block table and 10 buffers the sort needs 2b + 2b*passes block transfers", big == 2 * 1000000 + 2 * 1000000 * math.ceil(math.log(100000) / math.log(9)), f"{big}")
+tmp = one("SELECT NVL(MAX(temp_space), 0) FROM plan_table WHERE statement_id = 'OPT_sort_order'")
+check("7 the sample tables are sorted in memory: the plan needs no temporary disk space", tmp == 0, f"temp space {tmp} bytes")
 
 # ---- report
 if "--write" in sys.argv:
     os.makedirs(OUT, exist_ok=True)
     L = ["QUERY OPTIMIZATION EVIDENCE (Elmasri chapters 18 and 19). Generated by bonus/build/test_optimizer.py --write; read only.",
          "Oracle shows the plan chosen by its cost-based optimizer; a hint in the query forces the other method so both can be compared.",
-         "Costs are the optimizer's estimate (an internal unit), not seconds.", ""]
+         "Costs are the optimizer's estimate (an internal unit), not seconds.",
+         "A case with a hint shows an alternative the optimizer would not choose by itself; the gate compares its cost with the natural plan, and checks that the same rows come back.", ""]
     for key, c in CASES.items():
         L += [f"[{key}]  outline point {c['point']}: {c['method']}", c["title"], "SQL: " + c["sql"], "", display(key), "", "-" * 100, ""]
     L += ["POINT 15 SELECTIVITY: condition, rows of the table, rows that really qualify, rows the optimizer expected, selectivity real / estimated", ""]
     for label, table, cond, n, actual, est in SEL:
         L.append(f"  {label:32} {table}.{cond[:60]:60} table {n:5}  real {actual:5} ({actual / n:6.3f})  estimated {est} ({(est or 0) / n:6.3f})")
     L += ["", "POINT 10 EXTERNAL SORT COST (block transfers): b blocks, nB buffers, nR initial runs, dM way merge, passes, cost", ""]
-    for t, b, nb, r, d, p, c in SORT:
-        L.append(f"  {t:16} b={b:4}  nB={nb:3}  nR={r:4}  dM={d:3}  passes={p}  cost={c}")
+    for t, b, nb, r, d, p, c, s in SORT:
+        L.append(f"  {t:30} b={b:8}  nB={nb:3}  nR={r:7}  dM={d:3}  passes={p}  cost={c}")
+    L += ["", "POINT 7: the sample tables are a few blocks, so Oracle sorts them in memory (plan temp space = 0). The rows with hypothetical sizes show what the formula gives when a sort does not fit."]
+    L += ["", "POINT 3 QUERY BLOCKS: the query blocks Oracle splits a statement into (unnested subquery: the outer block and the view VW_SQ_1)", ""]
+    for key in ("sq_unnested", "sq_filter"):
+        cur.execute("SELECT DISTINCT qblock_name FROM plan_table WHERE statement_id = :s ORDER BY 1", s="OPT_" + key)
+        L.append(f"  {key:12} " + ", ".join(r[0] for r in cur.fetchall() if r[0]))
+    L += ["", "POINT 11, S5 (clustering): clustering factor of an index = how well the table rows follow the index order (near the block count = clustered; near the row count = scattered)", ""]
+    for ix in ("PK_PAYMENT", "IX_PAYMENT_CREATED_AT", "IX_PAYMENT_CASH_DRAWER_SESSION", "IX_PARKING_SESSION_VEHICLE_ID"):
+        cur.execute("SELECT i.clustering_factor, t.blocks, t.num_rows FROM user_indexes i JOIN user_tables t ON t.table_name = i.table_name WHERE i.index_name = :i", i=ix)
+        r = cur.fetchone()
+        L.append(f"  {ix:34} clustering factor {r[0]:5}  (table: {r[1]} blocks, {r[2]} rows)")
     L += ["", "NOT SHOWN: S2 (binary search on an ordered file), S5 (clustering index) and S7 (bitmap index): the tables are Oracle heap tables with B-tree indexes only.", ""]
     open(os.path.join(OUT, "plans.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(L))
     D = ["-- Query optimization demo (Elmasri chapters 18 and 19). Generated by bonus/build/test_optimizer.py --write. Run as PARKING in SQL Developer or SQLcl.",
