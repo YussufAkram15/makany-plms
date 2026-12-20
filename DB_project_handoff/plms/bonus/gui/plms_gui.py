@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plms_db as pdb
 
 from plms_brand import ASSETS, CHARCOAL, GREEN, MIST, RED, SLATE, TEAL, TEAL_DARK, WHITE, logo, oracle_message, style_tables, zebra
+from plms_qr import issue_and_email_qr_pass_async
 
 
 def col_width(c):
@@ -116,7 +117,40 @@ class TableTab:
 
     # ---- DML
     def insert(self):
-        self.run("INSERT", lambda: self.db.insert(self.table, self.form()))
+        form_data = self.form()
+        def _do_insert():
+            n = self.db.insert(self.table, form_data)
+            if n and self.table == "CUSTOMER" and form_data.get("email", "").strip():
+                self._auto_email_customer_qr(form_data)
+            return n
+        self.run("INSERT", _do_insert)
+
+    def _auto_email_customer_qr(self, form_data):
+        """Automatically generate and email a Makany QR pass when a new CUSTOMER is registered in the staff GUI."""
+        email = form_data.get("email", "").strip()
+        name = f"{form_data.get('first_name', '').strip()} {form_data.get('last_name', '').strip()}".strip() or "Driver"
+        try:
+            cur = self.db.con.cursor()
+            cur.execute(f"SELECT customer_id FROM {pdb.SCHEMA}.customer WHERE LOWER(email) = LOWER(:e) FETCH FIRST 1 ROWS ONLY", e=email)
+            row = cur.fetchone()
+            if not row:
+                return
+            cid = int(row[0])
+            cur.execute(
+                f"SELECT v.plate_number FROM {pdb.SCHEMA}.customer_vehicle cv "
+                f"JOIN {pdb.SCHEMA}.vehicle v ON v.vehicle_id = cv.vehicle_id "
+                f"WHERE cv.customer_id = :c AND cv.end_date IS NULL FETCH FIRST 1 ROWS ONLY",
+                c=cid,
+            )
+            vrow = cur.fetchone()
+            plate = vrow[0] if vrow else "UNASSIGNED"
+        except Exception:
+            return
+
+        def _done(ok, _path, msg):
+            self.tree.after(0, lambda: self.status(f"INSERT: 1 row(s). {msg}", ok=ok))
+
+        issue_and_email_qr_pass_async(cid, name, email, plate, callback=_done)
 
     def update(self):
         self.run("UPDATE", lambda: self.db.update(self.table, self.key(), self.form(), self.original))

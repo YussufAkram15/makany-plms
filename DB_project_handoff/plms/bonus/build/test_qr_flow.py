@@ -1,0 +1,124 @@
+"""Tests for the Makany QR Access Pass, Scanner, Emailer, and Oracle PKG_KIOSK QR flow.
+Run offline checks (no database needed):
+  .venv/Scripts/python DB_project_handoff/plms/bonus/build/test_qr_flow.py
+Run full Oracle integration checks (database must be running):
+  .venv/Scripts/python DB_project_handoff/plms/bonus/build/test_qr_flow.py --live"""
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+GUI_DIR = Path(__file__).resolve().parents[1] / "gui"
+sys.path.insert(0, str(GUI_DIR))
+
+from plms_qr import (
+    build_qr_payload,
+    compose_parking_pass_email,
+    parse_qr_payload,
+    save_parking_pass,
+)
+from plms_scanner import decode_qr_from_image
+
+res = []
+
+
+def check(label, ok, note=""):
+    res.append((label, "PASS" if ok else "FAIL", note))
+
+
+def run_offline_checks():
+    payload = build_qr_payload(42, "CAI 4821")
+    check("canonical QR payload format", payload == "MAKANY-QR|42|CAI 4821", payload)
+    check("parse canonical QR payload", parse_qr_payload("  MAKANY-QR|42|CAI 4821 ") == "MAKANY-QR|42|CAI 4821")
+    json_payload = json.dumps({"cid": 42, "plate": "cai 4821"})
+    check("parse JSON QR payload to canonical", parse_qr_payload(json_payload) == "MAKANY-QR|42|CAI 4821")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        pass_path = save_parking_pass(42, "Kareem Hassan", "CAI 4821", out_dir=tmp)
+        check("QR pass PNG created on disk", pass_path.exists() and pass_path.stat().st_size > 5000, str(pass_path.name))
+
+        decoded = decode_qr_from_image(pass_path)
+        check("OpenCV scanner decodes generated QR pass accurately", decoded == payload, f"decoded={decoded!r}")
+
+        msg = compose_parking_pass_email(
+            sender_email="makany@example.com",
+            sender_name="Makany Parking",
+            driver_name="Kareem Hassan",
+            driver_email="kareem@example.com",
+            customer_id=42,
+            plate_number="CAI 4821",
+            pass_image_path=pass_path,
+        )
+        raw = msg.as_string()
+        check("email has plain text, HTML, inline CID and PNG attachment",
+              "text/plain" in raw and "text/html" in raw and "makany_qr_pass" in raw and "attachment" in raw)
+
+
+def run_live_checks():
+    import oracledb
+    from plms_kiosk_db import KioskDb
+
+    root = Path(__file__).resolve().parents[4]
+    env = dict(l.rstrip("\n").split("=", 1) for l in open(root / ".env") if "=" in l)
+    dsn = env["DB_DSN"]
+    P = oracledb.connect(user="parking", password=env["PARKING_PWD"], dsn=dsn)
+    K = KioskDb(env["KIOSK_PWD"], dsn=dsn)
+    pc = P.cursor()
+    kiosk_id = K.kiosks()[0][0]
+    test_email = "qr.selftest.makany@example.com"
+    test_plate = "QRT 9981"
+    cid = vid = sid = pid = None
+    try:
+        reg = K.register_driver("Test", "Driver", test_email, None, test_plate, "Silver", kiosk_id)
+        cid, vid, qr = reg["customer_id"], reg["vehicle_id"], reg["qr_code"]
+        check("live REGISTER_DRIVER creates customer + vehicle + QR code", cid > 0 and vid > 0 and qr.startswith("MAKANY-QR|"), qr)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            p_img = save_parking_pass(cid, "Test Driver", reg["plate"], qr_payload=qr, out_dir=tmp)
+            scanned = decode_qr_from_image(p_img)
+            check("live round-trip: generated pass scanned back to Oracle QR", scanned == qr, scanned)
+
+        ent = K.qr_enter(qr, kiosk_id)
+        sid = int(ent["session_id"])
+        check("live QR_ENTER opens session + ticket", sid > 0 and ent["ticket_no"].startswith("QR-"), f"sid={sid} space={ent['space_no']}")
+
+        try:
+            K.qr_enter(qr, kiosk_id)
+            check("live duplicate QR_ENTER refused", False, "accepted")
+        except oracledb.DatabaseError as e:
+            check("live duplicate QR_ENTER refused (ORA-20136)", "ORA-20136" in str(e))
+
+        q = K.qr_quote(qr, kiosk_id)
+        check("live QR_QUOTE resolves open stay and computes total", q["plate"] == test_plate and q["total"] is not None, f"total={q['total']}")
+
+        pid, total = K.kiosk_pay(q["plate"], kiosk_id, "CARD", q["total"])
+        ex = pc.execute("SELECT exit_time FROM parking_session WHERE parking_session_id = :s", s=sid).fetchone()[0]
+        check("live PAY closes QR session and opens exit barrier", ex is not None, f"pid={pid} total={total}")
+    finally:
+        # Clean up test rows in reverse FK order
+        if pid:
+            pc.execute("DELETE FROM payment_transaction WHERE payment_id = :p", p=pid)
+            pc.execute("DELETE FROM payment WHERE payment_id = :p", p=pid)
+        if sid:
+            pc.execute("DELETE FROM ticket WHERE parking_session_id = :s", s=sid)
+            pc.execute("DELETE FROM parking_session WHERE parking_session_id = :s", s=sid)
+        if cid:
+            pc.execute("DELETE FROM customer_vehicle WHERE customer_id = :c", c=cid)
+            pc.execute("DELETE FROM customer WHERE customer_id = :c", c=cid)
+        if vid:
+            pc.execute("DELETE FROM vehicle WHERE vehicle_id = :v", v=vid)
+        P.commit()
+        K.close()
+        P.close()
+
+
+if __name__ == "__main__":
+    run_offline_checks()
+    if "--live" in sys.argv:
+        run_live_checks()
+    fails = [r for r in res if r[1] != "PASS"]
+    for label, status, note in res:
+        print(f"{status:4}  {label}" + (f"  ({note})" if note else ""))
+    print(f"\nQR flow checks: {len(res) - len(fails)}/{len(res)} PASS")
+    sys.exit(1 if fails else 0)
