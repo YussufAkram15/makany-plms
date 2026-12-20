@@ -20,29 +20,31 @@ END pkg_kiosk;
 CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
   e_busy EXCEPTION; PRAGMA EXCEPTION_INIT(e_busy, -30006);
 
-  -- the open session of a plate (spaces and case ignored); exactly one, else a plain message.  A session that already has a payment is not paid twice.
+  -- the open session of a plate (spaces and case ignored); single-pass lookup using IX_VEHICLE_PLATE_NORM + IX_SESSION_OPEN_VEH
   FUNCTION open_session (p_plate VARCHAR2, p_lock BOOLEAN DEFAULT FALSE) RETURN NUMBER IS
     n NUMBER; v_id NUMBER; v_key VARCHAR2(4000) := REPLACE(UPPER(TRIM(p_plate)), ' ', '');
   BEGIN
     IF v_key IS NULL OR LENGTH(v_key) < 3 THEN RAISE_APPLICATION_ERROR(-20130, 'Please enter the plate number.'); END IF;
     IF LENGTH(v_key) > 15 THEN RAISE_APPLICATION_ERROR(-20130, 'This plate number is too long. Please check it.'); END IF;
-    SELECT COUNT(*) INTO n FROM parking_session s JOIN vehicle v ON v.vehicle_id = s.vehicle_id
-     WHERE s.exit_time IS NULL AND REPLACE(UPPER(v.plate_number), ' ', '') = v_key;
-    IF n = 0 THEN RAISE_APPLICATION_ERROR(-20130, 'No car with this plate is parked here. Check the plate, or ask the cashier.'); END IF;
-    IF n > 1 THEN RAISE_APPLICATION_ERROR(-20130, 'More than one car matches this plate. Please ask the cashier.'); END IF;
     BEGIN
       IF p_lock THEN
-        SELECT s.parking_session_id INTO v_id FROM parking_session s JOIN vehicle v ON v.vehicle_id = s.vehicle_id
-         WHERE s.exit_time IS NULL AND REPLACE(UPPER(v.plate_number), ' ', '') = v_key FOR UPDATE OF s.exit_time WAIT 5;
+        SELECT s.parking_session_id INTO v_id
+          FROM parking_session s
+          JOIN vehicle v ON v.vehicle_id = CASE WHEN s.exit_time IS NULL THEN s.vehicle_id END
+         WHERE REPLACE(UPPER(v.plate_number), ' ', '') = v_key
+           FOR UPDATE OF s.exit_time WAIT 5;
       ELSE
-        SELECT s.parking_session_id INTO v_id FROM parking_session s JOIN vehicle v ON v.vehicle_id = s.vehicle_id
-         WHERE s.exit_time IS NULL AND REPLACE(UPPER(v.plate_number), ' ', '') = v_key;
+        SELECT s.parking_session_id INTO v_id
+          FROM parking_session s
+          JOIN vehicle v ON v.vehicle_id = CASE WHEN s.exit_time IS NULL THEN s.vehicle_id END
+         WHERE REPLACE(UPPER(v.plate_number), ' ', '') = v_key;
       END IF;
     EXCEPTION
-      WHEN NO_DATA_FOUND THEN RAISE_APPLICATION_ERROR(-20130, 'This car has just been paid or has left. Please check the plate.');
+      WHEN NO_DATA_FOUND THEN RAISE_APPLICATION_ERROR(-20130, 'No car with this plate is parked here. Check the plate, or ask the cashier.');
+      WHEN TOO_MANY_ROWS THEN RAISE_APPLICATION_ERROR(-20130, 'More than one car matches this plate. Please ask the cashier.');
       WHEN e_busy THEN RAISE_APPLICATION_ERROR(-20130, 'This car is being handled at the cashier right now. Please try again in a moment.');
     END;
-    SELECT COUNT(*) INTO n FROM payment WHERE parking_session_id = v_id;
+    SELECT COUNT(*) INTO n FROM payment WHERE parking_session_id = v_id AND ROWNUM = 1;
     IF n > 0 THEN RAISE_APPLICATION_ERROR(-20133, 'This stay has already been paid at the cashier. Please ask the cashier to open the barrier.'); END IF;
     RETURN v_id;
   END;
@@ -52,9 +54,16 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
     v_country NUMBER;
   BEGIN
     SELECT l.lot_name, s.entry_time, cu.currency_code, co.country_id INTO p_lot, p_entry, p_currency, v_country
-      FROM parking_session s JOIN parking_lot l ON l.parking_lot_id = fn_lot_of_space(s.parking_space_id)
-      JOIN district d ON d.district_id = l.district_id JOIN city ci ON ci.city_id = d.city_id JOIN country co ON co.country_id = ci.country_id
-      JOIN currency cu ON cu.currency_id = co.currency_id WHERE s.parking_session_id = p_session;
+      FROM parking_session s
+      JOIN parking_space sp ON sp.parking_space_id = s.parking_space_id
+      JOIN parking_zone z   ON z.parking_zone_id   = sp.parking_zone_id
+      JOIN parking_level lv ON lv.parking_level_id = z.parking_level_id
+      JOIN parking_lot l    ON l.parking_lot_id    = lv.parking_lot_id
+      JOIN district d       ON d.district_id       = l.district_id
+      JOIN city ci          ON ci.city_id          = d.city_id
+      JOIN country co       ON co.country_id       = ci.country_id
+      JOIN currency cu      ON cu.currency_id      = co.currency_id
+     WHERE s.parking_session_id = p_session;
     p_fee := fn_exit_fee(p_session, p_now);
     BEGIN
       SELECT tax_id, tax_name, tax_rate INTO p_tax_id, p_tax_name, p_tax_rate FROM tax
@@ -89,7 +98,12 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
     END;
     v_session := open_session(p_plate, TRUE);
     v_now := fn_session_now(v_session);
-    SELECT COUNT(*) INTO k FROM parking_session WHERE parking_session_id = v_session AND fn_lot_of_space(parking_space_id) = v_klot;
+    SELECT COUNT(*) INTO k
+      FROM parking_session s
+      JOIN parking_space sp ON sp.parking_space_id = s.parking_space_id
+      JOIN parking_zone z   ON z.parking_zone_id   = sp.parking_zone_id
+      JOIN parking_level lv ON lv.parking_level_id = z.parking_level_id
+     WHERE s.parking_session_id = v_session AND lv.parking_lot_id = v_klot;
     IF k = 0 THEN RAISE_APPLICATION_ERROR(-20132, 'This kiosk belongs to another lot. Please use the kiosk of the lot where you parked.'); END IF;
     price(v_session, v_now, v_lot, v_entry, v_cur, v_fee, v_tax_id, v_tax_name, v_tax_rate, v_tax, p_total);
     IF v_fee > 0 THEN

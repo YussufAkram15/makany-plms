@@ -108,3 +108,29 @@ CREATE INDEX IX_NOTIFICATION_RESERVATION_ID ON NOTIFICATION (reservation_id);
 CREATE INDEX IX_NOTIFICATION_MONTHLY_PERMIT ON NOTIFICATION (monthly_permit_id);
 CREATE INDEX IX_NOTIFICATION_VIOLATION_ID ON NOTIFICATION (violation_id);
 CREATE INDEX IX_AUDIT_LOG_USER_ACCOUNT_ID ON AUDIT_LOG (user_account_id);
+
+-- Query-optimization indexes (Elmasri Ch. 19 §19.4 S6/S8/S10 & §19.7.4): composite, partial, and function-based (all non-unique)
+-- S10 function-based index: kiosk plate lookup ignoring case and spaces
+CREATE INDEX IX_VEHICLE_PLATE_NORM ON VEHICLE (REPLACE(UPPER(plate_number), ' ', ''));
+-- S10 sparse partial index: only currently open sessions by vehicle
+CREATE INDEX IX_SESSION_OPEN_VEH ON PARKING_SESSION (CASE WHEN exit_time IS NULL THEN vehicle_id END);
+-- S10 sparse partial index: only currently open sessions by space
+CREATE INDEX IX_SESSION_OPEN_SPACE ON PARKING_SESSION (CASE WHEN exit_time IS NULL THEN parking_space_id END);
+-- S8 composite covering index: 30-day occupancy and duration reports
+CREATE INDEX IX_SESSION_TIME_RANGE ON PARKING_SESSION (exit_time, entry_time, parking_space_id);
+-- S8 + Top-k index: latest occupancy status per space without sort
+CREATE INDEX IX_OCC_LOG_SPACE_TIME ON SPACE_OCCUPANCY_LOG (parking_space_id, changed_at DESC, space_occupancy_log_id DESC);
+-- S8 composite index: 15-minute failed-login lockout lookup
+CREATE INDEX IX_AUDIT_LOG_LOOKUP ON AUDIT_LOG (table_name, column_name, record_id, changed_at);
+-- S6 B+-tree range index: date-windowed revenue reports (Report 3a)
+CREATE INDEX IX_PAYMENT_CREATED_AT ON PAYMENT (created_at);
+-- S8 composite index: peak surcharge lookup in fn_block_price
+CREATE INDEX IX_PEAK_PERIOD_TARIFF_WD ON PEAK_PERIOD (tariff_id, weekday);
+-- S8 composite index: expiring/active permits (Report 12, R10/R12)
+CREATE INDEX IX_PERMIT_STATUS_END ON MONTHLY_PERMIT (permit_status, end_date);
+-- S8 composite index: reservation overlap & space-status checks
+CREATE INDEX IX_RES_SPACE_TIME ON RESERVATION (parking_space_id, cancelled_at, start_time, end_time);
+-- S8 composite index: open maintenance check in fn_space_status
+CREATE INDEX IX_MAINT_SPACE_STATUS ON MAINTENANCE_TASK (parking_space_id, task_status);
+-- S8 composite index: active tariff lookup (valid_to IS NULL)
+CREATE INDEX IX_TARIFF_ZONE_VALID ON TARIFF (parking_zone_id, valid_to);

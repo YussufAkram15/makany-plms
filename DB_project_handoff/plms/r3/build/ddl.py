@@ -71,7 +71,7 @@ for e in m["entities"]:
     out.append(f"COMMENT ON TABLE {e['name']} IS '{(e['group'][3:] + ': ' + note)[:900]}';\n")
     for a in e["attributes"]:
         out.append(f"COMMENT ON COLUMN {e['name']}.{a['name']} IS '{describe(e, a).replace(chr(39), chr(39) * 2)[:900]}';\n")
-open(os.path.join(SQL, "01_create_tables.sql"), "w").write("".join(out))
+open(os.path.join(SQL, "01_create_tables.sql"), "w", encoding="utf-8", newline="\n").write("".join(out))
 
 # ---------------- 02 constraints ----------------
 out = [HEAD, "-- 02_constraints.sql: UNIQUE, CHECK and FOREIGN KEY constraints.\n"]
@@ -104,7 +104,7 @@ for e in m["entities"]:
             od = " ON DELETE CASCADE" if a["on_delete"] == "CASCADE" else ""
             out.append(f"ALTER TABLE {e['name']} ADD CONSTRAINT {name('FK', e['name'], a['name'])} FOREIGN KEY ({a['name']}) REFERENCES {a['fk']} ({tpk}){od};\n")
             nfk += 1
-open(os.path.join(SQL, "02_constraints.sql"), "w").write("".join(out))
+open(os.path.join(SQL, "02_constraints.sql"), "w", encoding="utf-8", newline="\n").write("".join(out))
 
 # ---------------- 03 indexes ----------------
 out = [HEAD, "-- 03_indexes.sql: function-based unique indexes. CASE returns NULL for rows that do not count, and Oracle does not index all-NULL keys,\n"
@@ -119,7 +119,27 @@ for e in m["entities"]:
         if a["fk"] and a["name"] not in lead:
             out.append(f"CREATE INDEX {name('IX', e['name'], a['name'])} ON {e['name']} ({a['name']});\n")
             nix += 1
-open(os.path.join(SQL, "03_indexes.sql"), "w").write("".join(out))
 
-print(f"tables {len(m['entities'])}, UNIQUE {nuq}, CHECK {nck}, FK {nfk}, function-based indexes {len(m['indexes'])}, FK indexes {nix}")
+# Query-optimization indexes (Elmasri Ch. 19 §19.4 S6/S8/S10 & §19.7.4): composite, partial (sparse), and non-unique function-based indexes
+OPT_INDEXES = [
+    ("IX_VEHICLE_PLATE_NORM",    "VEHICLE",             "REPLACE(UPPER(plate_number), ' ', '')",                                    "S10 function-based index: kiosk plate lookup ignoring case and spaces"),
+    ("IX_SESSION_OPEN_VEH",      "PARKING_SESSION",     "CASE WHEN exit_time IS NULL THEN vehicle_id END",                          "S10 sparse partial index: only currently open sessions by vehicle"),
+    ("IX_SESSION_OPEN_SPACE",    "PARKING_SESSION",     "CASE WHEN exit_time IS NULL THEN parking_space_id END",                    "S10 sparse partial index: only currently open sessions by space"),
+    ("IX_SESSION_TIME_RANGE",    "PARKING_SESSION",     "exit_time, entry_time, parking_space_id",                                  "S8 composite covering index: 30-day occupancy and duration reports"),
+    ("IX_OCC_LOG_SPACE_TIME",    "SPACE_OCCUPANCY_LOG", "parking_space_id, changed_at DESC, space_occupancy_log_id DESC",           "S8 + Top-k index: latest occupancy status per space without sort"),
+    ("IX_AUDIT_LOG_LOOKUP",      "AUDIT_LOG",           "table_name, column_name, record_id, changed_at",                           "S8 composite index: 15-minute failed-login lockout lookup"),
+    ("IX_PAYMENT_CREATED_AT",    "PAYMENT",             "created_at",                                                               "S6 B+-tree range index: date-windowed revenue reports (Report 3a)"),
+    ("IX_PEAK_PERIOD_TARIFF_WD", "PEAK_PERIOD",         "tariff_id, weekday",                                                       "S8 composite index: peak surcharge lookup in fn_block_price"),
+    ("IX_PERMIT_STATUS_END",     "MONTHLY_PERMIT",      "permit_status, end_date",                                                  "S8 composite index: expiring/active permits (Report 12, R10/R12)"),
+    ("IX_RES_SPACE_TIME",        "RESERVATION",         "parking_space_id, cancelled_at, start_time, end_time",                     "S8 composite index: reservation overlap & space-status checks"),
+    ("IX_MAINT_SPACE_STATUS",    "MAINTENANCE_TASK",    "parking_space_id, task_status",                                            "S8 composite index: open maintenance check in fn_space_status"),
+    ("IX_TARIFF_ZONE_VALID",     "TARIFF",              "parking_zone_id, valid_to",                                                "S8 composite index: active tariff lookup (valid_to IS NULL)"),
+]
+out.append("\n-- Query-optimization indexes (Elmasri Ch. 19 §19.4 S6/S8/S10 & §19.7.4): composite, partial, and function-based (all non-unique)\n")
+for ix_name, tbl, expr, why in OPT_INDEXES:
+    assert len(ix_name) <= 30, f"index name > 30 chars: {ix_name}"
+    out.append(f"-- {why}\nCREATE INDEX {ix_name} ON {tbl} ({expr});\n")
+open(os.path.join(SQL, "03_indexes.sql"), "w", encoding="utf-8", newline="\n").write("".join(out))
+
+print(f"tables {len(m['entities'])}, UNIQUE {nuq}, CHECK {nck}, FK {nfk}, function-based unique indexes {len(m['indexes'])}, FK indexes {nix}, opt indexes {len(OPT_INDEXES)}")
 assert nfk == 132 and nck == 125 and len(m["entities"]) == 78, "counts differ from review/counts.json"

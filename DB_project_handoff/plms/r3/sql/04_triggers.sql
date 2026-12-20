@@ -59,6 +59,7 @@ END;
 -- then an open maintenance task (out of service), then an active block, then a reservation inside its 30-minute grace window that no session has used.
 CREATE OR REPLACE FUNCTION fn_space_status (p_space NUMBER) RETURN VARCHAR2 IS
   v_last VARCHAR2(20) := 'AVAILABLE';
+  v_now  TIMESTAMP := fn_now;
   n NUMBER;
 BEGIN
   BEGIN
@@ -69,29 +70,34 @@ BEGIN
   EXCEPTION WHEN NO_DATA_FOUND THEN v_last := 'AVAILABLE';
   END;
   IF v_last = 'OUT_OF_SERVICE' THEN RETURN v_last; END IF;
-  SELECT COUNT(*) INTO n FROM parking_session WHERE parking_space_id = p_space AND exit_time IS NULL;
+  SELECT COUNT(*) INTO n FROM parking_session
+   WHERE CASE WHEN exit_time IS NULL THEN parking_space_id END = p_space AND ROWNUM = 1;
   IF n > 0 OR v_last = 'OCCUPIED' THEN RETURN 'OCCUPIED'; END IF;
   SELECT COUNT(*) INTO n FROM maintenance_task
-   WHERE parking_space_id = p_space AND task_status IN ('OPEN', 'IN_PROGRESS');
+   WHERE parking_space_id = p_space AND task_status IN ('OPEN', 'IN_PROGRESS') AND ROWNUM = 1;
   IF n > 0 THEN RETURN 'OUT_OF_SERVICE'; END IF;
   SELECT COUNT(*) INTO n FROM space_block
-   WHERE parking_space_id = p_space AND fn_now >= start_time AND fn_now < end_time;
+   WHERE parking_space_id = p_space AND v_now >= start_time AND v_now < end_time AND ROWNUM = 1;
   IF n > 0 THEN RETURN 'BLOCKED'; END IF;
   SELECT COUNT(*) INTO n FROM reservation r
    WHERE r.parking_space_id = p_space AND r.cancelled_at IS NULL
-     AND fn_now >= r.start_time AND fn_now < r.start_time + INTERVAL '30' MINUTE
-     AND NOT EXISTS (SELECT 1 FROM parking_session s WHERE s.reservation_id = r.reservation_id);
+     AND v_now >= r.start_time AND v_now < r.start_time + INTERVAL '30' MINUTE
+     AND NOT EXISTS (SELECT 1 FROM parking_session s WHERE s.reservation_id = r.reservation_id)
+     AND ROWNUM = 1;
   IF n > 0 THEN RETURN 'RESERVED'; END IF;
   RETURN 'AVAILABLE';
 END;
 /
 
 CREATE OR REPLACE PROCEDURE proc_refresh_space_status (p_space NUMBER DEFAULT NULL) IS
+  v_new VARCHAR2(20);
 BEGIN
   FOR r IN (SELECT parking_space_id, space_status FROM parking_space
              WHERE p_space IS NULL OR parking_space_id = p_space) LOOP
-    UPDATE parking_space SET space_status = fn_space_status(r.parking_space_id)
-     WHERE parking_space_id = r.parking_space_id AND space_status <> fn_space_status(r.parking_space_id);
+    v_new := fn_space_status(r.parking_space_id);
+    IF r.space_status <> v_new THEN
+      UPDATE parking_space SET space_status = v_new WHERE parking_space_id = r.parking_space_id;
+    END IF;
   END LOOP;
 END;
 /
