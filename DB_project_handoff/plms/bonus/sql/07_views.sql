@@ -108,7 +108,7 @@ FROM parking_lot l JOIN parking_level lv ON lv.parking_lot_id = l.parking_lot_id
 JOIN parking_zone z ON z.parking_level_id = lv.parking_level_id JOIN parking_space s ON s.parking_zone_id = z.parking_zone_id
 GROUP BY l.lot_name, z.zone_code, s.space_status;
 
-CREATE OR REPLACE VIEW v_report_revenue_monthly AS     -- the same figures as R4 report 3b: session, reservation, permit and fine payments
+CREATE OR REPLACE VIEW v_report_revenue_monthly AS     -- session, reservation, permit and fine payments (R4 report 3b counts session payments only)
 WITH pay_lot AS (
   SELECT p.payment_id, p.created_at, p.base_amount - p.discount_value + p.tax_amount AS total, lv.parking_lot_id
     FROM payment p JOIN parking_session s ON s.parking_session_id = p.parking_session_id JOIN parking_space sp ON sp.parking_space_id = s.parking_space_id

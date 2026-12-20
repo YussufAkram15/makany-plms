@@ -6,7 +6,7 @@ Entity-level: uq = composite UNIQUE groups, ck = CHECK constraints (Oracle synta
               arc = exclusive-arc / at-least-one groups, notes.
 Mandatory child side (parent must have >=1 child) is listed in MANDATORY_CHILD below.
 """
-import json, csv, sys
+import json, csv, sys, os
 
 E = []  # entities in order
 
@@ -899,7 +899,7 @@ def relationships():
 
 
 if __name__ == "__main__":
-    out = sys.argv[1]
+    out = sys.argv[1]; os.makedirs(f"{out}/data", exist_ok=True)
     for e in E:
         for a in e["attributes"]:
             if a["type"] == "ID":
@@ -921,7 +921,7 @@ if __name__ == "__main__":
     json.dump(dict(project="PLMS", version="R2 v2 (18 Dec 2026)", entities=E, relationships=rels, groups=groups,
                    rules=rules, indexes=indexes),
               open(f"{out}/model.json", "w"), indent=1)
-    with open(f"{out}/attributes.csv", "w", newline="") as f:
+    with open(f"{out}/data/attributes.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["group", "entity", "attribute", "oracle_type", "PK", "FK_to", "NOT_NULL", "UNIQUE", "default", "on_delete", "trace"])
         for e in E:
@@ -929,7 +929,7 @@ if __name__ == "__main__":
                 w.writerow([e["group"], e["name"], a["name"], a["type"], "Y" if a["pk"] else "",
                             a["fk"] or "", "Y" if a["not_null"] else "", "Y" if a["unique"] else "",
                             a["default"] or "", a["on_delete"] or "", a["trace"]])
-    with open(f"{out}/relationships.csv", "w", newline="") as f:
+    with open(f"{out}/data/relationships.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["parent", "child", "fk_column", "kind", "child_count_per_parent(min..max)", "parent_count_per_child(min..max)", "identifying", "on_delete", "in_arc", "trace"])
         for r in rels:

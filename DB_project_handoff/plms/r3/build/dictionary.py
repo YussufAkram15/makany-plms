@@ -14,7 +14,7 @@ from docx.shared import Pt, Mm, RGBColor
 ROOT = str(__import__("pathlib").Path(__file__).resolve().parents[4])   # the folder that holds .env (four levels above build/)
 PLMS = os.path.join(ROOT, "DB_project_handoff", "plms")
 M = json.load(open(os.path.join(PLMS, "r2", "model.json")))
-ER = json.load(open(os.path.join(PLMS, "r2", "er_conceptual.json")))
+ER = json.load(open(os.path.join(PLMS, "r2", "data", "er_conceptual.json")))
 C = json.load(open(os.path.join(ROOT, "review", "counts.json")))
 T = {e["name"]: e for e in M["entities"]}
 OUT = os.path.join(PLMS, "r3", "Makany_R3_data_dictionary.docx")

@@ -16,19 +16,20 @@ All scripts are numbered and re-runnable. Run them as the PARKING user unless st
 | 8 | `bonus/sql/08_roles.sql` | the 8 roles with their GRANTs |
 | 9 | `bonus/sql/09_users_synonyms.sql` (as SYSTEM) | demo users and public synonyms |
 | 10 | `bonus/sql/10_revoke_demo.sql` | REVOKE and GRANT of one right (demo) |
+| 13 | `bonus/sql/13_lot_map.sql` | V_LOT_MAP and V_MGR_LOT_MAP: the live lot map, one row per space with its status now (read only; run after 08, before 12 and 09) |
 | 12 | `bonus/sql/12_kiosk.sql` | PKG_KIOSK and V_KIOSKS: the pay-on-foot kiosk (plate, fee, pay) for the restricted Oracle user DEMO_KIOSK; run before 09 |
 | 11 | `bonus/sql/11_exit_fee.sql` | FN_EXIT_FEE: the exit fee by BR-01 in PL/SQL (run after 05; `rebuild.sh` runs it before 06) |
 | - | `r4/sql/R4_reports.sql` | the 16 reports (SELECT only) |
 | - | `r3/sql/90_drop_all.sql` | removes everything from PARKING to start again |
 
-One command on the author's laptop: `r3/build/rebuild.sh` (drop, 01 to 05, 11, 06 to 08, 12, then 09 as SYSTEM; close any open GUI window first, an open DEMO_* session blocks DROP USER in 09). 00 needs the one-off `GRANT CREATE ANY CONTEXT` it contains.
+One command on the author's laptop: `r3/build/rebuild.sh` (drop, 01 to 05, 11, 06 to 08, 13, 12, then 09 as SYSTEM; close any open GUI window first, an open DEMO_* session blocks DROP USER in 09). 00 needs the one-off `GRANT CREATE ANY CONTEXT` it contains.
 
 Generated files (do not edit by hand): 01 to 03 from `r2/model.json` by `r3/build/ddl.py`; 05 by `r3/build/seed.py`; the data dictionary by `r3/build/dictionary.py`; R4 by `r4/build/build_r4.py`; the bonus report by `bonus/build/build_bonus.py`.
 
 Checks that can be re-run any time (the database must be running): **`./run_all_gates.sh`** runs all of them and prints one line each:
 `r3/build/check_db.py --triggers` (structure equals the model), `r3/build/test_rules.py` (51 tests: bad rows refused, legal changes accepted), `r3/build/check_data.py` (data quality),
-`r4/build/check_joins.py` (natural joins in the algebra share the intended attributes), `r4/build/verify_ra.py` (17 of the 18 report variants equal their algebra, hand re-implemented),
-`bonus/build/test_fee.py` (FN_EXIT_FEE equals all stored session payments), `bonus/build/test_roles.py` (85 role checks), `bonus/build/test_gui_db.py` (GUI data layer, 40 checks), `bonus/build/test_kiosk.py` (the kiosk, 33 checks).
+`r4/build/check_joins.py` (natural joins in the algebra share the intended attributes), `r4/build/verify_ra.py` (all 18 report variants equal their algebra, hand re-implemented),
+`bonus/build/test_fee.py` (FN_EXIT_FEE equals all stored session payments), `bonus/build/test_roles.py` (85 role checks), `bonus/build/test_gui_db.py` (GUI data layer, 40 checks), `bonus/build/test_kiosk.py` (the kiosk, 33 checks), `bonus/build/test_lot_map.py` (the live lot map, 22 checks).
 `bonus/build/smoke_gui.py` opens the real window (needs a display) and `bonus/build/shots_gui.py` retakes the GUI screenshots.
 
 GUI (Makany branding, logo in `bonus/gui/assets/`, made by `bonus/build/make_logo.py`; the kiosk is a separate program, `bonus/gui/plms_kiosk.py [--kiosk-id N]`): `bonus/gui/plms_gui.py` (the form asks for the password of DEMO_LOGIN, the only Oracle demo user that has one: DEMO_PWD in `.env`; the role users are reached through it by proxy authentication). Sample application accounts: `emp001...` (staff) and `cust001...` (customers), password `Demo#2026`.

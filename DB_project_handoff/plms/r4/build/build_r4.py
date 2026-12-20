@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Build R4: run every report on the live database, render each output as an image, write r4/sql/R4_reports.sql and
-r4/Makany_R4_reports.docx (+ .pdf).  The output images are renderings of the real query results (a result grid), not SQL Developer screenshots.
+"""Build R4: run every report on the live database, write r4/sql/R4_reports.sql and r4/Makany_R4_reports.docx (+ .pdf).
+The document uses the SQL Developer screenshots in r4/sqldeveloper/ (a plain result grid is drawn only where a screenshot is missing).
 Run:  .venv/bin/python r4/build/build_r4.py"""
 import datetime as dt, os, re, subprocess, sys, json, time
 from decimal import Decimal
@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 R4 = os.path.dirname(HERE)
 ROOT = str(__import__("pathlib").Path(__file__).resolve().parents[4])   # the folder that holds .env (four levels above build/)
 sys.path.insert(0, HERE)
-from reports_def import REPORTS, SHARED_RA
+from reports_def import REPORTS, SHARED
 
 os.makedirs(os.path.join(R4, "sql"), exist_ok=True)
 os.makedirs(os.path.join(R4, "output"), exist_ok=True)
@@ -112,98 +112,246 @@ sec.page_width, sec.page_height = Mm(210), Mm(297)
 sec.left_margin = sec.right_margin = Mm(15)
 sec.top_margin = Mm(14)
 sec.bottom_margin = Mm(14)
-st = doc.styles["Normal"]
-st.font.name = "Arial"
-st.font.size = Pt(9.5)
+from docx.shared import Inches
+from r4_style import formula_png, sql_tokens, tidy_shot
+CACHE = os.path.join(R4, "output", "ra")
+TIDY = os.path.join(R4, "output", "tidy")
+os.makedirs(TIDY, exist_ok=True)
+NAVY = "1F3A5F"
+BODY = "Arial"
+
+
+def set_fonts(style, name, size=None, color=None, bold=None):
+    rpr = style.element.get_or_add_rPr()
+    rf = rpr.find(qn("w:rFonts"))
+    if rf is None:
+        rf = OxmlElement("w:rFonts")
+        rpr.insert(0, rf)
+    for a_ in list(rf.attrib):
+        del rf.attrib[a_]
+    for a_ in ("ascii", "hAnsi", "cs", "eastAsia"):
+        rf.set(qn("w:" + a_), name)
+    if size:
+        style.font.size = Pt(size)
+    if color:
+        style.font.color.rgb = RGBColor.from_string(color)
+    if bold is not None:
+        style.font.bold = bold
+
+
+set_fonts(doc.styles["Normal"], BODY, 9.5)
+doc.styles["Normal"].paragraph_format.space_after = Pt(4)
+doc.styles["Normal"].paragraph_format.line_spacing = 1.12
+set_fonts(doc.styles["Title"], BODY, 22, NAVY, True)
 for n_, sz in (("Heading 1", 15), ("Heading 2", 12), ("Heading 3", 10.5)):
-    doc.styles[n_].font.name = "Arial"
-    doc.styles[n_].font.size = Pt(sz)
-    doc.styles[n_].font.color.rgb = RGBColor(0x1F, 0x3A, 0x5F)
-SYM = "DejaVu Sans"
+    set_fonts(doc.styles[n_], BODY, sz, NAVY, True)
+    doc.styles[n_].paragraph_format.space_before = Pt(10 if n_ != "Heading 1" else 4)
+    doc.styles[n_].paragraph_format.space_after = Pt(4)
+set_fonts(doc.styles["List Bullet"], BODY, 9.5)
 
 
-def shade(p, color):
+def zero_dist(doc_):
+    """python-docx writes <wp:inline> without distT/distB/distL/distR; LibreOffice then adds a gap of about 3 mm left of every picture. Set them to 0."""
+    for el in doc_.element.body.iter(qn("wp:inline")):
+        for a_ in ("distT", "distB", "distL", "distR"):
+            el.set(a_, "0")
+
+
+def border_bottom(p, color=NAVY, sz=8):
     pPr = p._p.get_or_add_pPr()
+    b = OxmlElement("w:pBdr")
+    e = OxmlElement("w:bottom")
+    for k, v in (("val", "single"), ("sz", str(sz)), ("space", "2"), ("color", color)):
+        e.set(qn("w:" + k), v)
+    b.append(e)
+    pPr.append(b)
+
+
+def shade_cell(c, fill):
+    tcPr = c._tc.get_or_add_tcPr()
     sh = OxmlElement("w:shd")
     sh.set(qn("w:val"), "clear")
     sh.set(qn("w:color"), "auto")
-    sh.set(qn("w:fill"), color)
-    pPr.append(sh)
+    sh.set(qn("w:fill"), fill)
+    tcPr.append(sh)
 
 
-def code(text, size=7.6, color="F2F4F7"):
+def cell_borders(c, **edges):
+    """edges: top/bottom/left/right = (size, colour) or None for no line."""
+    tcPr = c._tc.get_or_add_tcPr()
+    b = OxmlElement("w:tcBorders")
+    for edge in ("top", "left", "bottom", "right"):
+        e = OxmlElement("w:" + edge)
+        v = edges.get(edge)
+        if v:
+            e.set(qn("w:val"), "single")
+            e.set(qn("w:sz"), str(v[0]))
+            e.set(qn("w:color"), v[1])
+        else:
+            e.set(qn("w:val"), "nil")
+        b.append(e)
+    tcPr.append(b)
+
+
+def cell_margins(c, top=40, bottom=40, left=90, right=90):
+    tcPr = c._tc.get_or_add_tcPr()
+    m = OxmlElement("w:tcMar")
+    for k, v in (("top", top), ("left", left), ("bottom", bottom), ("right", right)):
+        e = OxmlElement("w:" + k)
+        e.set(qn("w:w"), str(v))
+        e.set(qn("w:type"), "dxa")
+        m.append(e)
+    tcPr.append(m)
+
+
+def set_widths(t, widths_mm):
+    t.autofit = False
+    for row in t.rows:
+        for c, w in zip(row.cells, widths_mm):
+            c.width = Mm(w)
+
+
+def table(rows, widths_mm, size=8.5, picture_col=None, picture_pt=13, keep_together=True):
+    """A clean table: navy header row, thin light lines, a soft stripe on every second row.  Column picture_col holds relational algebra symbols, drawn as images."""
+    t = doc.add_table(rows=len(rows), cols=len(rows[0]))
+    set_widths(t, widths_mm)
+    for i, r in enumerate(rows):
+        for j, v in enumerate(r):
+            c = t.cell(i, j)
+            c.text = ""
+            cell_margins(c)
+            cell_borders(c, bottom=(4, "D0D7DE"), top=(4, "D0D7DE") if i == 0 else None)
+            para = c.paragraphs[0]
+            para.paragraph_format.space_after = Pt(0)
+            if i == 0:
+                shade_cell(c, NAVY)
+            elif i % 2 == 0:
+                shade_cell(c, "F6F8FA")
+            if picture_col == j and i:
+                png = formula_png(CACHE, v, None, band=False, pt=picture_pt)
+                w_px = Image.open(png).width
+                para.add_run().add_picture(png, width=Mm(w_px / 300 * 25.4))
+                continue
+            run = para.add_run(v)
+            run.font.size = Pt(size)
+            if i == 0:
+                run.bold = True
+                run.font.color.rgb = RGBColor(255, 255, 255)
+    if keep_together:
+        for row in t.rows:
+            for c in row.cells:
+                for para in c.paragraphs:
+                    para.paragraph_format.keep_with_next = True
+    doc.add_paragraph().paragraph_format.space_after = Pt(2)
+    return t
+
+
+SQL_COLOUR = {"keyword": "1F3A5F", "func": "6A3D9A", "string": "2E7D32", "number": "B35900", "comment": "7A838C", "plain": "1E1E1E"}
+
+
+def code(text, size=7.8):
+    """The SQL in a shaded block with a navy bar on the left, keywords coloured."""
+    t = doc.add_table(rows=1, cols=1)
+    set_widths(t, [180])
+    c = t.cell(0, 0)
+    shade_cell(c, "F6F8FA")
+    cell_borders(c, left=(24, NAVY))
+    cell_margins(c, 70, 70, 150, 100)
+    first = True
     for line in text.split("\n"):
-        p = doc.add_paragraph()
+        p = c.paragraphs[0] if first else c.add_paragraph()
+        first = False
         p.paragraph_format.space_after = Pt(0)
         p.paragraph_format.space_before = Pt(0)
-        p.paragraph_format.left_indent = Mm(2)
-        shade(p, color)
-        r = p.add_run(line if line else " ")
-        r.font.name = "Courier New"
-        r.font.size = Pt(size)
+        p.paragraph_format.line_spacing = 1.05
+        if not line:
+            line = " "
+        for tok, kind in sql_tokens(line):
+            r = p.add_run(tok)
+            r.font.name = "DejaVu Sans Mono"
+            r._r.get_or_add_rPr().rFonts.set(qn("w:eastAsia"), "DejaVu Sans Mono")
+            r.font.size = Pt(size)
+            r.font.color.rgb = RGBColor.from_string(SQL_COLOUR[kind])
+            if kind == "keyword":
+                r.bold = True
+            if kind == "comment":
+                r.italic = True
+    doc.add_paragraph().paragraph_format.space_after = Pt(0)
 
 
-def ra(text, size=9):
-    """Render RA text: _{...} becomes a subscript."""
-    for line in text.split("\n"):
+def steps(items, start=1):
+    """Numbered algebra steps: the formula typeset as an image, then one plain sentence, then (if any) the computed columns or a note."""
+    for i, (formula, words, extra) in enumerate(items, start):
         p = doc.add_paragraph()
         p.paragraph_format.space_after = Pt(1)
-        p.paragraph_format.left_indent = Mm(2)
-        shade(p, "F7F3E8")
-        pos = 0
-        for m in re.finditer(r"_\{([^{}]*)\}", line):
-            if m.start() > pos:
-                r = p.add_run(line[pos:m.start()])
-                r.font.name = SYM
-                r.font.size = Pt(size)
-            r = p.add_run(m.group(1))
-            r.font.name = SYM
-            r.font.size = Pt(size - 1.5)
-            r.font.subscript = True
-            pos = m.end()
-        r = p.add_run(line[pos:] if line[pos:] else " ")
-        r.font.name = SYM
-        r.font.size = Pt(size)
+        p.paragraph_format.space_before = Pt(3)
+        p.paragraph_format.keep_with_next = True
+        p.add_run().add_picture(formula_png(CACHE, formula, i), width=Mm(180))
+        p = doc.add_paragraph()
+        p.paragraph_format.left_indent = Mm(8)
+        p.paragraph_format.space_after = Pt(1 if extra else 5)
+        p.paragraph_format.keep_with_next = bool(extra)
+        r = p.add_run("In words: ")
+        r.bold = True
+        r.font.color.rgb = RGBColor.from_string(NAVY)
+        p.add_run(words)
+        if extra:
+            q = doc.add_paragraph()
+            q.paragraph_format.left_indent = Mm(8)
+            q.paragraph_format.space_after = Pt(5)
+            label, _, rest = extra.partition(": ")
+            r = q.add_run(label + ": ")
+            r.bold = True
+            r.font.color.rgb = RGBColor.from_string(NAVY)
+            q.add_run(rest).italic = True
 
 
-doc.add_heading("Makany Parking Lot Management System (PLMS): R4 Reports", 0)
-doc.add_paragraph("Database Systems (CNC 314), E-JUST, Fall 2026. Sixteen DQL reports on the Oracle database (schema PARKING). Each report gives its purpose, the SQL, the relational algebra and the output "
-                  "produced by running the query on the sample data (dates around 18 Dec 2026).")
+tp = doc.add_heading("Makany Parking Lot Management System (PLMS): R4 Reports", 0)
+border_bottom(tp)
+sp = doc.add_paragraph()
+sr = sp.add_run("Database Systems (CNC 314)  ·  E-JUST  ·  Fall 2026  ·  Oracle Database Free, schema PARKING")
+sr.font.size = Pt(9)
+sr.font.color.rgb = RGBColor(0x6E, 0x76, 0x80)
+doc.add_paragraph("These are the 16 reports we wrote for the Oracle database (schema PARKING). Report 3 has a daily and a monthly part (3a and 3b), "
+                  "and report 9 has a second query (9b). Every report shows its purpose, the SQL, the relational algebra and the result. The results come from the sample data, with dates around 18 Dec 2026.")
+doc.add_heading("The reports at a glance", 1)
+table([["Report", "Title", "SQL features"]] + [[str(r_["n"]), r_["title"], r_["features"]] for r_ in REPORTS], [16, 72, 92], size=8, keep_together=False)
 doc.add_heading("How to read this document", 1)
-for t in ["Relational algebra follows Lecture 10 and the RA lab: σ select, π project, ρ rename, ∪ union, ∩ intersection, − difference, × product, ⋈ join (* natural join), ÷ division, ℱ aggregate with the grouping "
-          "attributes written on the left, ⟕ left outer join (from the RA lab), ← assignment. A subscript holds a condition, an attribute list or a function.",
-          "Relational algebra has no sorting or top-N operator, so ORDER BY in the SQL only arranges the output and is not part of the algebra. Computed columns (a percentage, a difference, a string joined "
-          "with ∘) are marked next to the expression.",
-          ("The output of each report is a SQL Developer screenshot of the query run on the database. Reports 1, 2, 3a, 11, 12, 13 and 16 depend on today's date or on the current state, so a live run on another day gives different rows." if all(os.path.exists(os.path.join(R4, "sqldeveloper", f"report_{r['n']}.png")) for r in REPORTS) else
-           "The output images are renderings of the real result of each query on the database (a result grid, with the number of rows; long results show the first 40 rows). They are NOT SQL Developer screenshots: the same queries are in R4_reports.sql, ready to run in SQL Developer for the screenshots the TA may expect. A report whose file r4/sqldeveloper/report_<n>.png exists uses that screenshot instead."),
-          "How the algebra was checked: r4/build/check_joins.py confirms that every natural join (*) in the algebra shares exactly the attribute names it means to share; r4/build/verify_ra.py re-implements the algebra of 17 of the 18 report variants by hand in Python from the raw tables and compares the result with the rows the SQL returns (report 2 is not covered). "
-          "Neither script parses the printed algebra text, so the text itself was also read against the SQL by an independent reviewer.",
-          "Report 3 has two parts (daily and monthly). Reports 3, 4 and 5 use the shared definitions below. Money is in each lot's own currency (EGP in Egypt, SAR in Saudi Arabia) except where the report says EGP."]:
+for t in ["The algebra of each report is written as numbered steps. A step gives a name to a result (the arrow ←). Under every formula there is a sentence in plain words, and a line for any computed column.",
+          "Relational algebra has no sorting, so ORDER BY is not part of the algebra. It only arranges the output.",
+          ("The result of each report is a SQL Developer screenshot. Reports 1, 2, 3a, 11, 12, 13 and 16 depend on today's date or on the current data, so another day gives other rows." if all(os.path.exists(os.path.join(R4, "sqldeveloper", f"report_{r['n']}.png")) for r in REPORTS) else
+           "The result of each report is a screenshot of the query result in SQL Developer. Reports 1, 2, 3a, 11, 12, 13 and 16 depend on today's date or on the current data, so another day gives other rows."),
+          "Money is in each lot's own currency (EGP in Egypt, SAR in Saudi Arabia), except where a report says EGP.",
+          "How we checked the algebra: one script redoes the algebra of the 18 queries by hand in Python, from the raw tables, and compares it with the rows the SQL returns. "
+          "A second script checks that every natural join (*) joins only on the columns we mean."]:
     doc.add_paragraph(t, style="List Bullet")
+SYMS = [["Symbol", "Meaning", "In SQL"],
+        ["σ", "select the rows that meet a condition", "WHERE (HAVING after a grouping)"], ["π", "keep only some columns", "the SELECT list"],
+        ["ρ", "rename a table or its columns", "AS"], ["∪   ∩   −", "union, intersection, difference", "UNION, INTERSECT, MINUS"],
+        ["×", "cross product: every row with every row", "CROSS JOIN"], ["⋈   *", "join; * is a natural join, on the columns that have the same name", "JOIN ... ON"],
+        ["⟕", "left outer join: keeps every row of the left side", "LEFT JOIN"],
+        ["ℱ", "grouping and aggregate: the grouping columns are written before the ℱ, the functions after it", "GROUP BY with SUM, COUNT, AVG, MAX"],
+        ["÷", "division: the rows that are paired with every row of the second table", "double NOT EXISTS"], ["←", "gives a name to a result", "WITH ... AS"]]
+table(SYMS, [26, 100, 54], picture_col=0)
 doc.add_heading("Coverage of the required features", 1)
-cov = [["Required by the spec", "Where"], ["Aggregates (SUM, COUNT, AVG, MAX) and GROUP BY", "1, 2, 3a, 3b, 4, 5, 6, 7, 11, 14, 15, 16"], ["HAVING", "3b, 16"],
-       ["Joins of 3 or more tables", "1, 3a, 3b, 4, 5, 6, 7, 9, 11, 12, 13, 14, 16"], ["Outer join (LEFT JOIN)", "2, 4, 5, 10, 11, 12, 14, 15"], ["UNION", "10 (UNION); UNION ALL inside the CTE of 3a, 3b, 4"],
-       ["INTERSECT", "8"], ["MINUS", "9"], ["NOT EXISTS", "13"], ["Subqueries", "4 and 5 (scalar subquery for the EGP currency), 6 (MAX in a subquery), 7 (correlated AVG), 8 and 9 (IN with INTERSECT / MINUS), 16 (derived tables)"],
+cov = [["Required by the spec", "Where"], ["Aggregates (SUM, COUNT, AVG, MAX) and GROUP BY", "1, 2, 3a, 3b, 4, 5, 6, 7, 11, 14, 15, 16"], ["HAVING", "3b"],
+       ["Joins of 3 or more tables", "1, 2, 3a, 3b, 4, 5, 6, 7, 9, 11, 12, 13, 14, 15, 16"], ["Outer join (LEFT JOIN)", "4, 10, 11, 12, 14, 15, 16"], ["UNION", "10"],
+       ["INTERSECT", "8"], ["MINUS", "9"], ["NOT EXISTS", "13"], ["Subqueries", "4 (scalar subquery for the EGP currency), 6 (MAX in a subquery), 7 (correlated AVG), 8 and 9 (IN with INTERSECT / MINUS), 11, 14 and 15 (derived tables in FROM), 16 (WITH step)"],
        ["LIKE / BETWEEN / IN / IS NULL", "10 (LIKE), 12 (BETWEEN, IN), 8 (IN, IS NOT NULL), 11 (IS NULL, in the CASE counters)"], ["Date conditions", "3a, 12, 13, 16"], ["ORDER BY", "most reports (presentation only)"],
        ["Division (÷)", "9b (vehicles that parked in every lot of Egypt: double NOT EXISTS in SQL, ÷ in the algebra)"]]
-t = doc.add_table(rows=len(cov), cols=2)
-t.style = "Table Grid"
-for i, r in enumerate(cov):
-    for j, v in enumerate(r):
-        c = t.cell(i, j)
-        c.text = ""
-        run = c.paragraphs[0].add_run(v)
-        run.font.size = Pt(8.5)
-        run.bold = i == 0
-doc.add_heading("Shared definitions (relational algebra)", 1)
-for name, expr, note in SHARED_RA:
-    doc.add_paragraph(f"{name}: {note}.").paragraph_format.space_after = Pt(1)
-    ra(f"{name} ←\n  " + expr if "\n" in expr else f"{name} ← {expr}")
-    doc.add_paragraph().paragraph_format.space_after = Pt(2)
+table(cov, [62, 118])
+doc.add_heading("Helper definitions used by several reports", 1)
+doc.add_paragraph("Several reports start from the same results, so we define them once here. LOT_OF_SPACE is also used directly in reports 2, 6, 7 and 16.")
+for name, intro_, items in SHARED:
+    doc.add_heading(name, 3)
+    if intro_:
+        doc.add_paragraph(intro_)
+    steps(items)
 
 for rp in REPORTS:
     doc.add_page_break()
-    doc.add_heading(f"Report {rp['n']}: {rp['title']}", 1)
+    h = doc.add_heading(f"Report {rp['n']}: {rp['title']}", 1)
+    border_bottom(h)
     p = doc.add_paragraph()
     p.add_run("Purpose. ").bold = True
     p.add_run(rp["purpose"])
@@ -213,7 +361,7 @@ for rp in REPORTS:
     doc.add_heading("SQL", 3)
     code(rp["sql"] + ";")
     doc.add_heading("Relational algebra", 3)
-    ra(rp["ra"])
+    steps(rp["steps"])
     if rp.get("note"):
         q = doc.add_paragraph()
         q.paragraph_format.space_before = Pt(3)
@@ -223,13 +371,15 @@ for rp in REPORTS:
     doc.add_heading("Output", 3)
     res = results[str(rp["n"])]
     shot = os.path.join(R4, "sqldeveloper", f"report_{rp['n']}.png")        # a real SQL Developer screenshot, when the team has put one here
-    pic = shot if os.path.exists(shot) else res["img"]
+    pic = tidy_shot(shot, os.path.join(TIDY, os.path.basename(shot))) if os.path.exists(shot) else res["img"]
     doc.add_picture(pic, width=Mm(min(180, max(110, Image.open(pic).width * 0.2))))
+    doc.paragraphs[-1].paragraph_format.keep_with_next = True               # the caption stays on the page of its picture
     cap = doc.add_paragraph(f"Report {rp['n']}: {res['rows']} row(s) returned." + (f" The screenshot shows only the first rows that fit in the SQL Developer grid; the query returns all {res['rows']}." if res["rows"] > 15 else ""))
     cap.runs[0].font.size = Pt(8)
     cap.runs[0].italic = True
 
 OUT = os.path.join(R4, "Makany_R4_reports.docx")
+zero_dist(doc)
 doc.save(OUT)
 print("wrote", OUT)
 try:

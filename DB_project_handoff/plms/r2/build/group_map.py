@@ -16,7 +16,7 @@ R2 = os.path.dirname(HERE)
 OUT = os.path.join(R2, "Makany_ERD_group_map_A3.pdf")
 
 m = json.load(open(os.path.join(R2, "model.json")))
-er = json.load(open(os.path.join(R2, "er_conceptual.json")))
+er = json.load(open(os.path.join(R2, "data", "er_conceptual.json")))
 grp = {e["name"]: e["group"] for e in m["entities"]}
 groups = sorted(set(grp[n] for n in er["entities"]))
 code = {g: g[0] for g in groups}
@@ -280,7 +280,7 @@ for (a, b), nm in sorted(pairs.items()):
 print("table bottom y =", round(yy), "(must stay above 30)")
 assert yy > 30
 c.setFont(FONT, 6.6)
-c.drawString(24, 16, "Generated from r2/model.json and r2/er_conceptual.json by r2/build/group_map.py. Alternative overview page; the original page 1 is the full-notation overview.")
+c.drawString(24, 16, "Generated from r2/model.json and r2/data/er_conceptual.json by r2/build/group_map.py. Alternative overview page; the original page 1 is the full-notation overview.")
 c.showPage()
 c.save()
 print("wrote", OUT)

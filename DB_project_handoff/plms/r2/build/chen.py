@@ -15,7 +15,7 @@ from reportlab.pdfgen import canvas as rl_canvas
 from reportlab.lib.colors import HexColor, black, white
 from reportlab.lib.pagesizes import A3, landscape
 
-OUT = sys.argv[3]
+OUT = sys.argv[3]; os.makedirs(f"{OUT}/data", exist_ok=True)
 SEED = int(sys.argv[4]) if len(sys.argv) > 4 else 1
 FONT, FONTB, FONTI = "Helvetica", "Helvetica-Bold", "Helvetica-Oblique"
 MARGIN = 28  # printable margin on every side of the A3 sheet, in points (about 10 mm)
@@ -1756,7 +1756,7 @@ def main():
                    specializations=[dict(superclass="DEVICE", subclasses=SUBS, disjoint=True, total=False,
                                          defining_attribute="device_kind", mapping="option 8A (superclass table + one table per subclass)")],
                    notation=NOTATION),
-              open(f"{OUT}/er_conceptual.json", "w"), indent=1)
+              open(f"{OUT}/data/er_conceptual.json", "w"), indent=1)
     print("done")
 
 

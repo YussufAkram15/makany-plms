@@ -15,6 +15,7 @@ import oracledb
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plms_db as pdb
+import plms_lotmap
 
 from plms_brand import ASSETS, CHARCOAL, GREEN, MIST, RED, SLATE, TEAL, TEAL_DARK, WHITE, logo, oracle_message, style_tables, zebra
 
@@ -258,6 +259,8 @@ class App(ctk.CTk):
         tabs.pack(fill="both", expand=True, padx=10, pady=4)
         self.tabview = tabs
         self.screens = {}
+        if pdb.MAP_VIEWS.get(ora):                   # live lot map first (bonus/sql/13_lot_map.sql), read only
+            plms_lotmap.LotMapTab(tabs.add("Live map"), self.db, pdb.MAP_VIEWS[ora], self.set_status)
         for table, relation in pdb.SCREENS.get(ora, []):
             self.db.use_source(table, relation)
             self.screens[table] = TableTab(tabs.add(table.replace("_", " ").title()), self.db, table, self.set_status)

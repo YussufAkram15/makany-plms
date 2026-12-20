@@ -52,13 +52,13 @@ Everything in the database is built by numbered, re-runnable SQL scripts. The do
 |---|---|
 | Tables / columns / foreign keys | **78** / **433** / **132** |
 | Business rules (triggers, CHECKs) | **27** (R01 to R27) |
-| Views / public synonyms | **51** / **18** |
+| Views / public synonyms | **53** / **18** |
 | Triggers | **75** |
 | Oracle roles | **8** (admin, manager, cashier, enforcement, maintenance, finance, analyst, floor staff) |
 | Audited tables | **30** |
 | R4 reports | **16 reports plus 9b (division)**, 18 variants |
 | Sample rows | about **8,900** |
-| Automated checks ("gates") | **10**, run with one command |
+| Automated checks ("gates") | **11**, run with one command |
 
 The numbers above come from the live database and are re-checked by the gates.
 
@@ -76,9 +76,9 @@ All documents are PDFs (the `.docx` sources sit next to them). Paths are relativ
 | R3 mapping and normalization | [`r3/Makany_R3_mapping_normalization.pdf`](DB_project_handoff/plms/r3/Makany_R3_mapping_normalization.pdf) | 26 |
 | R3 mapping diagram (A3) | [`r3/Makany_mapping_A3.pdf`](DB_project_handoff/plms/r3/Makany_mapping_A3.pdf) | 12 |
 | R3 data dictionary | [`r3/Makany_R3_data_dictionary.pdf`](DB_project_handoff/plms/r3/Makany_R3_data_dictionary.pdf) | 30 |
-| R3 SQL coding and database-state screenshots | [`r3/Makany_R3_SQL_code.pdf`](DB_project_handoff/plms/r3/Makany_R3_SQL_code.pdf) | 58 |
-| R4 reports, algebra and screenshots | [`r4/Makany_R4_reports.pdf`](DB_project_handoff/plms/r4/Makany_R4_reports.pdf) | 29 |
-| Bonus report | [`bonus/Makany_Bonus_report.pdf`](DB_project_handoff/plms/bonus/Makany_Bonus_report.pdf) | 14 |
+| R3 SQL coding and database-state screenshots | [`r3/Makany_R3_SQL_code.pdf`](DB_project_handoff/plms/r3/Makany_R3_SQL_code.pdf) | 59 |
+| R4 reports, algebra and screenshots | [`r4/Makany_R4_reports.pdf`](DB_project_handoff/plms/r4/Makany_R4_reports.pdf) | 32 |
+| Bonus report | [`bonus/Makany_Bonus_report.pdf`](DB_project_handoff/plms/bonus/Makany_Bonus_report.pdf) | 15 |
 
 [`PRINT_LIST.md`](DB_project_handoff/plms/PRINT_LIST.md) says exactly which files to print and which not to.
 
@@ -102,7 +102,7 @@ All documents are PDFs (the `.docx` sources sit next to them). Paths are relativ
     ├── PRINT_LIST.md          what to print
     ├── run_all_gates.sh       runs every automated check
     ├── r1/                    SRS (build/ holds the generator: content.js, config.json)
-    ├── r2/                    ERD, model.json (single source of truth), er_conceptual.json, CSVs, build/
+    ├── r2/                    ERD, model.json (single source of truth), data/ (er_conceptual.json, CSVs, R2_notes.md), build/
     ├── r3/                    sql/ (00 to 05), mapping and dictionary documents, screens/, build/
     ├── r4/                    sql/R4_reports.sql, sqldeveloper/ (output screenshots), build/
     ├── bonus/                 sql/ (06 to 12), gui/ (staff app and kiosk), screens/, build/
@@ -229,7 +229,7 @@ Expect `ALL GATES PASSED`.
 .venv/bin/python DB_project_handoff/plms/bonus/gui/plms_kiosk.py --kiosk-id N  # pay-on-foot kiosk (N: see V_KIOSKS)
 ```
 
-**Staff sign-in:** application user names are `emp001`, `emp002`, … for employees and `cust001`, … for customers. All sample accounts use the application password `Demo#2026` (sample data only). The form also asks for the `DEMO_PWD` value from your `.env`. Try `emp001` (administrator), `emp006` (cashier), `emp008` (floor attendant) and `cust001` (customer) to see how screens and buttons differ by role.
+**Staff sign-in:** application user names are `emp001`, `emp002`, … for employees and `cust001`, … for customers. All sample accounts use the application password `Demo#2026` (sample data only). The form also asks for the `DEMO_PWD` value from your `.env`. Try `emp001` (administrator), `emp006` (cashier), `emp008` (floor attendant), `emp005`, `emp011`, `emp017` and `emp023` (the managers of lots 1 to 4: each sees only the own lot), `emp029` (the head-office manager: sees every lot) and `cust001` (customer) to see how screens and buttons differ by role.
 
 The kiosk needs no sign-in: it asks for a plate number, quotes the fee and takes payment.
 
@@ -299,7 +299,7 @@ r1/build/content.js + config.json ──► r1/build/make.sh ──► SRS
 
 ## 9. Quality gates
 
-`run_all_gates.sh` runs ten checks and prints one line each.
+`run_all_gates.sh` runs eleven checks and prints one line each.
 
 | Gate | What it proves |
 |---|---|
@@ -308,11 +308,12 @@ r1/build/content.js + config.json ──► r1/build/make.sh ──► SRS
 | `test_refund_race.py` | two sessions refunding one payment at once: the second waits, then is refused |
 | `check_data.py` | data quality, including the stored tax and transaction copies |
 | `check_joins.py` | natural joins in the algebra share only the intended attributes |
-| `verify_ra.py` | 17 of 18 report variants equal their relational algebra (re-implemented by hand in Python) |
+| `verify_ra.py` | all 18 report variants equal their relational algebra (re-implemented by hand in Python) |
 | `test_fee.py` | the fee function equals every stored session payment |
 | `test_roles.py` | 85 role checks (what each role can and cannot do) |
 | `test_gui_db.py` | 40 checks of the GUI data layer (all DML, errors, 12-hour times) |
 | `test_kiosk.py` | 33 checks of the kiosk package |
+| `test_lot_map.py` | 22 checks of the live lot map: one row per space, colours equal `fn_space_status`, each role sees only its own rows, the map is read only |
 
 Passing the gates does not replace a human review. The work rules are in [`review/WORKFLOW.md`](review/WORKFLOW.md): a phase is not called done without machine checks, negative tests and an independent review, and the only status words are Fixed, Partly, Open and Not checked.
 

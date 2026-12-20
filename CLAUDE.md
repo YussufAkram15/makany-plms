@@ -6,7 +6,7 @@ Team project for Database Systems (CNC 314), E-JUST, Fall 2026 (Oracle Database 
 Oracle schema `PARKING` (78 tables, 433 columns, 132 FKs, 27 business rules R01-R27), R4 reports with relational algebra, and a Bonus (CustomTkinter GUI, kiosk, views, synonyms, 8 roles, audit). Deliverables: R1 SRS, R2 ERD (A3), R3 schema and data dictionary, R4 reports, Bonus. The built PDFs are listed in `H/PRINT_LIST.md`.
 
 ## Current status
-`review/swarm/FIX_BATCH_STATUS.md` is the live status note and `review/OPEN_ITEMS.md` lists the High and Medium items that are still Partly or Open. Rebuild and check with `H/run_all_gates.sh` (10 gates).
+`review/swarm/FIX_BATCH_STATUS.md` is the live status note and `review/OPEN_ITEMS.md` lists the High and Medium items that are still Partly or Open. Rebuild and check with `H/run_all_gates.sh` (11 gates).
 
 ## Source of truth
 - `H/r2/model.json` (built by `H/r2/build/model.py`) is the model. DDL, the data dictionary, the ERD and the mapping report are generated from it. Do not rename tables or columns without the team.
@@ -34,5 +34,5 @@ Oracle schema `PARKING` (78 tables, 433 columns, 132 FKs, 27 business rules R01-
 | `H/team/CONTEXT_FULL.md` | long version of this file: status table, decisions summary, lecture rules |
 | `H/team/PROJECT_CONTEXT.md` | table list by group, XOR rules, triggers, fee formula, reports |
 | `H/README_database.md` | build order of the SQL scripts |
-| `H/r2/R2_notes.md` | ERD notation and how to defend the design |
+| `H/r2/data/R2_notes.md` | ERD notation and how to defend the design |
 | `review/report.md` | open questions for the TA |

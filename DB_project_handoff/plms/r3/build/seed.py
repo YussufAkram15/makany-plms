@@ -219,6 +219,11 @@ for l in LOTS:
                 mg = e
             l["emp"][role].append(e)
     l["manager"] = mg
+# a head-office manager (no lot): sees every lot on the live map and the scoped manager views.  The random state is saved and restored, so no other row changes.
+_st = rnd.getstate()
+HQ_MANAGER = add("EMPLOYEE", first_name="Samir", last_name="Hegazy", national_id=nid(), job_role="MANAGER", phone=phone(), email="samir.manager@masrparking.example.com",
+                 hire_date=dt.date(2024, 3, 3), supervisor_id=None, parking_lot_id=None)
+rnd.setstate(_st)
 sh = {n: add("SHIFT", shift_name=n, start_minute=a, end_minute=b) for n, a, b in (("Morning", 360, 840), ("Evening", 840, 1320), ("Night", 1320, 360))}
 for l in LOTS:
     for d in range((TODAY - dt.date(2026, 12, 1)).days + 1):
@@ -928,6 +933,11 @@ for k, e in enumerate([x["employee_id"] for x in ROWS["EMPLOYEE"]][:10]):
     UA.append(add("USER_ACCOUNT", username=f"emp{e:03d}", password_hash=hashlib.sha256((f"emp{e:03d}:Demo#2026").encode()).hexdigest(), employee_id=e, customer_id=None, account_status="ACTIVE", created_at=dt.datetime(2026, 9, 1, 9, 0), last_login_at=NOW - dt.timedelta(hours=k * 5)))
 for c in CUST[:12]:
     UA.append(add("USER_ACCOUNT", username=f"cust{c:03d}", password_hash=hashlib.sha256((f"cust{c:03d}:Demo#2026").encode()).hexdigest(), employee_id=None, customer_id=c, account_status="ACTIVE", created_at=dt.datetime(2026, 9, 5, 11, 0), last_login_at=NOW - dt.timedelta(days=c % 9)))
+# sign-in accounts for the managers of the other lots and for the head-office manager (the first manager already has one among the first ten employees); added after the customer accounts so the existing ids stay the same
+_with_account = [x["employee_id"] for x in ROWS["EMPLOYEE"]][:10]
+for e in [l["manager"] for l in LOTS] + [HQ_MANAGER]:
+    if e not in _with_account:
+        UA.append(add("USER_ACCOUNT", username=f"emp{e:03d}", password_hash=hashlib.sha256((f"emp{e:03d}:Demo#2026").encode()).hexdigest(), employee_id=e, customer_id=None, account_status="ACTIVE", created_at=dt.datetime(2026, 9, 1, 9, 0), last_login_at=NOW - dt.timedelta(hours=50 + e)))
 # the audit log starts empty: only real changes (and the back-filled refunds of 06_audit.sql) are in it, no invented history
 # blacklist LAST. R09 is time-aware: an entry blocks sessions that start after added_at, so every entry is dated after the last session
 # of the vehicle (and, for a customer-level entry, of all the customer's vehicles), at least 3 days before "now".

@@ -31,6 +31,8 @@ SCREENS = {
     "DEMO_FLOOR": [("TICKET", "TICKET"), ("VALET_REQUEST", "VALET_REQUEST"), ("GATE_OVERRIDE", "GATE_OVERRIDE"), ("LOST_TICKET_REPORT", "LOST_TICKET_REPORT")],
     "DEMO_ANALYST": [],
 }
+# Live lot map (bonus/sql/13_lot_map.sql): which view each Oracle user's map reads. The manager's view is lot-scoped and has no plates.
+MAP_VIEWS = {"DEMO_ADMIN": "v_lot_map", "DEMO_CASHIER": "v_lot_map", "DEMO_FLOOR": "v_lot_map", "DEMO_MANAGER": "v_mgr_lot_map"}
 READ_ONLY_VIEWS = {"DEMO_FLOOR": ["v_session_state"],
                    "DEMO_ANALYST": ["v_report_occupancy_now", "v_report_revenue_monthly", "v_report_refunds", "v_report_unpaid_violations", "v_capacity"],
                    "DEMO_CUSTOMER": ["v_my_reservations", "v_my_permits", "v_my_sessions"]}

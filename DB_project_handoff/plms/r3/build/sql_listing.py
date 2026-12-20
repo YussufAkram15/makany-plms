@@ -21,6 +21,7 @@ FILES = [
  ("bonus/sql/10_revoke_demo.sql", "Bonus: REVOKE demonstration"),
  ("bonus/sql/11_exit_fee.sql", "Bonus: FN_EXIT_FEE (the exit fee in PL/SQL)"),
  ("bonus/sql/12_kiosk.sql", "Bonus: pay-on-foot kiosk package PKG_KIOSK"),
+ ("bonus/sql/13_lot_map.sql", "Bonus: live lot map views V_LOT_MAP and V_MGR_LOT_MAP (read only)"),
 ]
 W, H = A4
 FS, LH, LM, TM, BM = 6.6, 7.5, 34, 40, 34

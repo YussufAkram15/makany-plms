@@ -8,7 +8,7 @@ Print exactly these 8 files, from `DB_project_handoff/plms/`:
 4. `r3/Makany_mapping_A3.pdf` (mapping diagram, A3)
 5. `r3/Makany_R3_data_dictionary.pdf` (R3 data dictionary)
 6. `r3/Makany_R3_SQL_code.pdf` (R3 SQL coding with database-state screenshots)
-7. `r4/Makany_R4_reports.pdf` (R4 reports; rebuild after the Monday screenshot retake)
-8. `bonus/Makany_Bonus_report.pdf` (Bonus)
+7. `r4/Makany_R4_reports.pdf` (R4 reports; retake all 18 screenshots on Monday, then rebuild: reports 2, 3a, 3b, 4, 5, 14, 15 and 16 have new, shorter queries and every report's purpose line changed)
+8. `bonus/Makany_Bonus_report.pdf` (Bonus, now with the live lot map: 15 pages)
 
-Do not print: `r1/old/` (SRS v1.1), `r1/Makany_R1_TA_questions.docx` (study sheet), `r2/Makany_ERD_group_map_A3.pdf` and `r2/Makany_ERD_overview_options_A3.pdf` (alternatives for the TA question), anything in `review/`.
+Do not print: `r1/Makany_R1_TA_questions.docx` and `r4/Makany_R4_explain_sheet.pdf` (study sheets for the team), anything in `review/`.

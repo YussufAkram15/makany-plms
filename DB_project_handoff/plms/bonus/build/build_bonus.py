@@ -203,7 +203,9 @@ caps = {"01_login.png": "Screenshot 1: sign in", "02_admin_customer_screen.png":
         "06_lot_manager_own_lot_only.png": "Screenshot 6: a lot manager sees 8 spaces, those of the own lot (the database has 32)",
         "07_kiosk_enter_plate.png": "Screenshot 7: the pay-on-foot kiosk: the driver types the plate (nobody signs in)",
         "08_kiosk_fee.png": "Screenshot 8: the kiosk shows the stay, the fee, the VAT of the country and the total",
-        "09_kiosk_paid.png": "Screenshot 9: after paying: the payment and its approved transaction are recorded against the kiosk and the session is closed"}
+        "09_kiosk_paid.png": "Screenshot 9: after paying: the payment and its approved transaction are recorded against the kiosk and the session is closed",
+        "10_live_map_admin.png": "Screenshot 10: the live map for the administrator: every space of a lot as a coloured tile, with the plate and the time parked",
+        "10_live_map_manager.png": "Screenshot 11: the live map for a lot manager: only the own lot, and the vehicle number instead of the plate"}
 for f, c in caps.items():
     p = os.path.join(B, "screens", f)
     if os.path.exists(p):
@@ -253,7 +255,7 @@ doc.add_heading("9. Enhancements", 1)
 for t in ["Secure application identity: the signed-in person is set only by PKG_PLMS.LOGIN, so secured views and the audit cannot be forged.", "Lot-scoped updatable views for managers, with WITH CHECK OPTION.",
           "Audit trail on 30 price, money and account tables (section 5).", "A scheduled job that keeps the cached space status right as time passes (JOB_REFRESH_SPACE_STATUS).",
           "Customer self-service screens that show only the customer's own rows, enforced in the database.", "Report views and synonyms for the common reports, and 14 views for the derived attributes.",
-          "The exit fee as a PL/SQL function, checked against all stored session payments.", "A pay-on-foot kiosk screen with its own locked-down Oracle user (section 6).", "Makany branding: logo, colors and a styled desktop GUI.", "Re-runnable gates: check_db.py, check_data.py, test_rules.py (51 tests), test_roles.py, test_gui_db.py, test_kiosk.py, test_fee.py, verify_ra.py."]:
+          "The exit fee as a PL/SQL function, checked against all stored session payments.", "A pay-on-foot kiosk screen with its own locked-down Oracle user (section 6).", "Makany branding: logo, colors and a styled desktop GUI.", "A live lot map tab (views V_LOT_MAP and V_MGR_LOT_MAP, script 13_lot_map.sql): every space as a coloured tile (free, occupied, reserved, blocked, out of service) read from FN_SPACE_STATUS, the same function the triggers use; read only, refreshed every 30 seconds; the manager sees only the own lot (section 5 and screenshots 10).", "Re-runnable gates: check_db.py, check_data.py, test_rules.py (51 tests), test_roles.py, test_gui_db.py, test_kiosk.py, test_lot_map.py, test_fee.py, verify_ra.py."]:
     doc.add_paragraph(t, style="List Bullet")
 doc.add_heading("10. Limits that are known and stated", 1)
 for t in ["Only DEMO_LOGIN (and KIOSK_GATE for the kiosk) have an Oracle password (DEMO_PWD); the role users have none and are reached by proxy authentication from it, so nobody can connect as DEMO_ADMIN directly. Whoever holds the DEMO_LOGIN password can still proxy to any role user, but without an application account the secured views return nothing. Every sample application account has the password Demo#2026 (a demo shortcut); the hash is SHA-256 over username and password, with no slow hash. Five wrong passwords inside 15 minutes lock an application account for the rest of the 15 minutes (the failures are written to AUDIT_LOG).",
