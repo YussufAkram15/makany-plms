@@ -2,7 +2,7 @@
 
 Status words: **Partly** = changed but not complete, **Open** = not changed (many are limits stated in the Bonus report), **Not checked**. Everything marked Fixed is left out, and so are Low-severity items (about 40 small polish items: wording, layout, optional model answers). The full review reports (evidence, what was checked) are kept by the author; ask if you need one.
 
-Last updated 19 Dec 2026.
+Last updated 20 Dec 2026 (evening).
 
 ## R1 SRS and spec (01_srs_spec)
 
@@ -115,3 +115,16 @@ Last updated 19 Dec 2026.
 |---|---|---|---|---|
 | K-03 | Medium | Partly | The container shows Cairo time (SYSTIMESTAMP +02:00, DBTIMEZONE +00:00), but only because `/etc/localtime` was changed by hand ins | README_database.md now says the container must run on Cairo time (TZ or /etc/localtime) and how to check it. R4 reports still use SYSDATE (stated, not changed). |
 | K-07, K-08, K-10 |  | Open |  | Low items not worked on. |
+
+## Added 20 Dec 2026 (query optimization, QR pass, kiosk)
+
+| ID | Severity | Status | Finding | Note |
+|---|---|---|---|---|
+| L-01 | Medium | Open | The QR code is the text `MAKANY-QR|customer id|plate`; anyone who knows an id and a plate can type a valid code (the scanner has a manual box). | Accepted by the project lead: an extra for the Bonus, not stated in the printed report. A fix would be a random token per customer (new column `CUSTOMER.QR_TOKEN`). |
+| L-02 | Low | Open | Kiosk registration creates every vehicle as the first vehicle model (a sedan); an SUV, van or motorcycle is priced as a sedan. | In decisions.md. |
+| L-03 | Low | Open | R25 and `fn_space_status` use the Cairo clock; for the Riyadh lot the protection of a booked space starts one hour late. | Old limit, now also reached by the QR entry. |
+| L-04 | Low | Open | R4 reports 3a and 16 use SYSDATE and return no rows after the last date of the sample data. | Changing them means new screenshots and algebra. |
+| L-05 | Low | Not checked | The QR screens, the e-mail status line, the webcam scanner and a real e-mail send were not run on a display after the last changes. | Smoke test needs the screen. |
+| L-06 | Low | Open | `QR_ENTER` holds the lock on spaces it skipped until the end of its transaction; a booking with only a declined payment or a permit vehicle added after the entry date gives a raw R06/R07 error. | Reviewer finding, Low. |
+| L-07 | Low | Open | The e-mail sender account and app password are in the local `.env` of one machine (never committed); the demo works only on that machine. | Decide which computer runs the demo. |
+| L-08 | Low | Fixed | KAHRABH's speed claims (5 to 17 times) were measured: the views return the same rows in about the same time. | `bonus/build/measure_optimizer.py`, `bonus/optimizer/README.md`. |

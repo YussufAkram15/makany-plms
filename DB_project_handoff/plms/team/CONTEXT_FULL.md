@@ -37,14 +37,14 @@ How to build and run the database: `H/plms/README_database.md`. Every number bel
 | Part | State | Files (under `H/plms/`) |
 |---|---|---|
 | R1 SRS v1.2 | Fixed 19 Dec (rules R01-R27, FR-01 to FR-71). 18 pp. **Cover names, IDs, lab, leader, TA still blank** (`r1/build/config.json`, then `r1/build/make.sh`) | r1/Makany_SRS_v1.2.pdf/.docx |
-| R2 ERD | 12 A3 pages, Chen 1/N. Page 1 is dense: a group-map alternative is in r2/Makany_ERD_overview_options_A3.pdf (ask the TA, question 13 in review/report.md) | r2/Makany_ERD_A3.pdf, plms_erd.drawio |
+| R2 ERD | 12 A3 pages, Chen 1/N. Page 1 is dense: a group-map alternative was drawn but is not kept in the repository (ask the TA, question 13 in review/report.md) | r2/Makany_ERD_A3.pdf, plms_erd.drawio |
 | Mapping + 3NF | 78 tables, 433 columns, 132 FKs, 76 in 3NF (PAYMENT and PAYMENT_TRANSACTION below 3NF on purpose, stated in R3 6.3) | r3/Makany_mapping_A3.pdf, r3/Makany_R3_mapping_normalization.pdf/.docx |
 | R3 DDL + triggers + data | Built and tested in Oracle (Docker `plms-oracle`): 78 tables, 27 rules, ~8,900 sample rows (Egyptian and Saudi) | r3/sql/01..05, r3/build/ |
-| R3 SQL coding + DB-state screenshots | Printout of DDL, constraints, indexes, triggers, bonus scripts (58 pp) with 6 SQL Developer screenshots; built by r3/build/sql_listing.py (spec: 'SQL coding, screenshots from the database state') | r3/Makany_R3_SQL_code.pdf, r3/screens/ |
+| R3 SQL coding + DB-state screenshots | Printout of DDL, constraints, indexes, triggers, bonus scripts (63 pp) with 6 SQL Developer screenshots; built by r3/build/sql_listing.py (spec: 'SQL coding, screenshots from the database state') | r3/Makany_R3_SQL_code.pdf, r3/screens/ |
 | R3 data dictionary | Generated, equals the live database (30 pp) | r3/Makany_R3_data_dictionary.pdf/.docx |
-| R4 16 reports plus 9b (division) | Built: SQL + relational algebra + output images (the output images are real SQL Developer screenshots); 18 of 18 report variants checked against their algebra in Python; screenshots to be re-taken on 21 Dec (date-dependent reports) | r4/Makany_R4_reports.pdf/.docx, r4/sql/R4_reports.sql |
+| R4 16 reports plus 9b (division) | Built: SQL + relational algebra + output images (the output images are real SQL Developer screenshots); 18 of 18 report variants checked against their algebra in Python; screenshots retaken on 20 Dec (all 18) (date-dependent reports) | r4/Makany_R4_reports.pdf/.docx, r4/sql/R4_reports.sql |
 | Bonus | Views (53 in all, among them the scoped manager views and the two live-map views), public synonyms (18), 8 roles + demo users, secure login context, audit on 30 tables, FN_EXIT_FEE, desktop GUI (CustomTkinter, Makany branding) with all DML, screens by role, a live lot map tab (V_LOT_MAP, V_MGR_LOT_MAP), and a no-sign-in pay-on-foot kiosk screen (DEMO_KIOSK, PKG_KIOSK), and query optimization (statistics, 12 extra indexes, a gate of EXPLAIN PLAN cases, bonus/optimizer/plans.txt) | bonus/Makany_Bonus_report.pdf, bonus/sql, bonus/gui |
-| Review of the 18 Dec work | Three independent reviews: phase 1-2 (23 findings), phase 3-5 (38 findings), round 3 (verification): all in review/ with resolutions. `H/run_all_gates.sh` runs every check (11 gates) | review/ |
+| Review of the 18 Dec work | Three independent reviews: phase 1-2 (23 findings), phase 3-5 (38 findings), round 3 (verification): all in review/ with resolutions. `H/run_all_gates.sh` runs every check (13 gates) | review/ |
 | Printing | NOT STARTED (the team reviews, then prints) | |
 
 The machine: Docker is installed (on demand, not at boot); the database is started with `./db-on.sh` and stopped with `./db-off.sh`

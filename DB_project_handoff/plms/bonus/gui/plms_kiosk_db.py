@@ -38,13 +38,13 @@ class KioskDb:
         cur.callproc(f"{SCHEMA}.PKG_KIOSK.PAY", [plate, kiosk_id, method, expected_total, pid, tot])
         return pid.getvalue(), tot.getvalue()
 
-    def register_driver(self, first_name, last_name, email, national_id, plate, color, kiosk_id):
+    def register_driver(self, first_name, last_name, email, national_id, phone, plate, color, kiosk_id):
         """First-time driver registration in Oracle. Returns dict with customer_id, vehicle_id, plate, qr_code."""
         cur = self.con.cursor()
         cid, vid = cur.var(oracledb.NUMBER), cur.var(oracledb.NUMBER)
         pnorm, qr = cur.var(str), cur.var(str)
         cur.callproc(f"{SCHEMA}.PKG_KIOSK.REGISTER_DRIVER",
-                     [first_name, last_name, email, national_id or None, plate, color or "White", kiosk_id, cid, vid, pnorm, qr])
+                     [first_name, last_name, email, national_id or None, phone, plate, color or "White", kiosk_id, cid, vid, pnorm, qr])
         return {"customer_id": int(cid.getvalue()), "vehicle_id": int(vid.getvalue()), "plate": pnorm.getvalue(), "qr_code": qr.getvalue()}
 
     def qr_enter(self, qr_code, kiosk_id):

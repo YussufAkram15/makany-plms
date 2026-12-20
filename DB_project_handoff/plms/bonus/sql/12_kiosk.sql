@@ -16,7 +16,7 @@ CREATE OR REPLACE PACKAGE pkg_kiosk AS
   PROCEDURE quote (p_plate VARCHAR2, p_lot OUT VARCHAR2, p_entry OUT TIMESTAMP, p_minutes OUT NUMBER, p_currency OUT VARCHAR2,
                    p_fee OUT NUMBER, p_tax_name OUT VARCHAR2, p_tax_rate OUT NUMBER, p_tax OUT NUMBER, p_total OUT NUMBER);
   PROCEDURE pay (p_plate VARCHAR2, p_kiosk NUMBER, p_method VARCHAR2, p_expected_total NUMBER, p_payment OUT NUMBER, p_total OUT NUMBER);
-  PROCEDURE register_driver (p_first_name VARCHAR2, p_last_name VARCHAR2, p_email VARCHAR2, p_national_id VARCHAR2,
+  PROCEDURE register_driver (p_first_name VARCHAR2, p_last_name VARCHAR2, p_email VARCHAR2, p_national_id VARCHAR2, p_phone VARCHAR2,
                              p_plate VARCHAR2, p_color VARCHAR2, p_kiosk NUMBER,
                              p_customer_id OUT NUMBER, p_vehicle_id OUT NUMBER, p_plate_norm OUT VARCHAR2, p_qr_code OUT VARCHAR2);
   PROCEDURE qr_enter (p_qr_code VARCHAR2, p_kiosk NUMBER, p_session_id OUT NUMBER, p_driver_name OUT VARCHAR2,
@@ -190,13 +190,14 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
     RAISE;
   END;
 
-  PROCEDURE register_driver (p_first_name VARCHAR2, p_last_name VARCHAR2, p_email VARCHAR2, p_national_id VARCHAR2,
+  PROCEDURE register_driver (p_first_name VARCHAR2, p_last_name VARCHAR2, p_email VARCHAR2, p_national_id VARCHAR2, p_phone VARCHAR2,
                              p_plate VARCHAR2, p_color VARCHAR2, p_kiosk NUMBER,
                              p_customer_id OUT NUMBER, p_vehicle_id OUT NUMBER, p_plate_norm OUT VARCHAR2, p_qr_code OUT VARCHAR2) IS
     v_fn VARCHAR2(40) := TRIM(p_first_name);
     v_ln VARCHAR2(40) := TRIM(p_last_name);
     v_em VARCHAR2(100) := LOWER(TRIM(p_email));
     v_nid VARCHAR2(14) := NULLIF(TRIM(p_national_id), '');
+    v_ph  VARCHAR2(20) := TRIM(p_phone);
     v_col VARCHAR2(20) := NVL(NULLIF(TRIM(p_color), ''), 'White');
     v_klot NUMBER; v_country NUMBER; v_now TIMESTAMP; v_model NUMBER; n NUMBER;
   BEGIN
@@ -205,6 +206,10 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
     END IF;
     IF v_em IS NULL OR INSTR(v_em, '@') < 2 OR INSTR(v_em, '.', INSTR(v_em, '@')) = 0 THEN
       RAISE_APPLICATION_ERROR(-20134, 'Please enter a valid email address to receive your QR pass.');
+    END IF;
+    -- a customer must have a phone number (rule R23: the parent needs a child row), so the registration asks for one
+    IF v_ph IS NULL OR LENGTH(v_ph) < 8 OR NOT REGEXP_LIKE(v_ph, '^[0-9+][0-9 -]{6,18}[0-9]$') THEN
+      RAISE_APPLICATION_ERROR(-20134, 'Please enter a valid mobile phone number (digits, spaces and a leading + only).');
     END IF;
     p_plate_norm := UPPER(TRIM(p_plate));
     IF p_plate_norm IS NULL OR LENGTH(REPLACE(p_plate_norm, ' ', '')) < 3 OR LENGTH(p_plate_norm) > 15 THEN
@@ -244,6 +249,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
     INSERT INTO customer (first_name, last_name, national_id, email, registered_at)
     VALUES (v_fn, v_ln, v_nid, v_em, TRUNC(CAST(v_now AS DATE)))
     RETURNING customer_id INTO p_customer_id;
+
+    INSERT INTO customer_phone (customer_id, phone_number) VALUES (p_customer_id, v_ph);
 
     INSERT INTO customer_vehicle (customer_id, vehicle_id, start_date)
     VALUES (p_customer_id, p_vehicle_id, TRUNC(CAST(v_now AS DATE)));

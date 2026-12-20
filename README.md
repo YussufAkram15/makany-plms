@@ -72,7 +72,6 @@ All documents are PDFs (the `.docx` sources sit next to them). Paths are relativ
 |---|---|---|
 | R1 requirements | [`r1/Makany_SRS_v1.2.pdf`](DB_project_handoff/plms/r1/Makany_SRS_v1.2.pdf) | 18 |
 | R2 ERD (A3) | [`r2/Makany_ERD_A3.pdf`](DB_project_handoff/plms/r2/Makany_ERD_A3.pdf) | 12 |
-| R2 page-1 alternative (group map, A3) | [`r2/Makany_ERD_group_map_A3.pdf`](DB_project_handoff/plms/r2/Makany_ERD_group_map_A3.pdf) | 1 |
 | R3 mapping and normalization | [`r3/Makany_R3_mapping_normalization.pdf`](DB_project_handoff/plms/r3/Makany_R3_mapping_normalization.pdf) | 27 |
 | R3 mapping diagram (A3) | [`r3/Makany_mapping_A3.pdf`](DB_project_handoff/plms/r3/Makany_mapping_A3.pdf) | 12 |
 | R3 data dictionary | [`r3/Makany_R3_data_dictionary.pdf`](DB_project_handoff/plms/r3/Makany_R3_data_dictionary.pdf) | 30 |
@@ -186,6 +185,13 @@ DB_DSN=localhost:1521/FREEPDB1
 PARKING_PWD=your-parking-password
 DEMO_PWD=your-demo-password
 KIOSK_PWD=your-kiosk-password
+
+# optional, only to e-mail the QR pass (without them the pass is only saved as an image in bonus/gui/qr_passes/)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SENDER_NAME=Makany Parking Access
+SENDER_EMAIL=the-sender-address
+SENDER_PASSWORD=its-app-password
 ```
 
 | Key | Meaning |
@@ -195,6 +201,7 @@ KIOSK_PWD=your-kiosk-password
 | `PARKING_PWD` | password of the `PARKING` schema owner (you choose it in step 3) |
 | `DEMO_PWD` | password of `DEMO_LOGIN`, the gateway user of the staff GUI |
 | `KIOSK_PWD` | password of `KIOSK_GATE`, the gateway user of the kiosk |
+| `SMTP_HOST`, `SMTP_PORT`, `SENDER_NAME`, `SENDER_EMAIL`, `SENDER_PASSWORD` | optional: the mail account that sends the QR pass (a throwaway account with an app password, never a personal one). Never commit them. |
 
 `.env` is listed in `.gitignore`. Use passwords without `=` signs.
 
@@ -231,7 +238,7 @@ Expect `ALL GATES PASSED`.
 
 **Staff sign-in:** application user names are `emp001`, `emp002`, … for employees and `cust001`, … for customers. All sample accounts use the application password `Demo#2026` (sample data only). The form also asks for the `DEMO_PWD` value from your `.env`. Try `emp001` (administrator), `emp006` (cashier), `emp008` (floor attendant), `emp005`, `emp011`, `emp017` and `emp023` (the managers of lots 1 to 4: each sees only the own lot), `emp029` (the head-office manager: sees every lot) and `cust001` (customer) to see how screens and buttons differ by role.
 
-The kiosk needs no sign-in: it asks for a plate number, quotes the fee and takes payment.
+The kiosk needs no sign-in: it asks for a plate number (or a QR pass), quotes the fee and takes payment. A driver can also register at the kiosk (with a mobile phone number), receive a QR pass by e-mail, and enter and leave by scanning it; every stay is priced by `FN_EXIT_FEE`.
 
 ### Rebuilding documents (optional)
 
@@ -315,7 +322,7 @@ r1/build/content.js + config.json ──► r1/build/make.sh ──► SRS
 | `test_kiosk.py` | 38 checks of the kiosk package, including two kiosks paying for one plate at the same moment |
 | `test_lot_map.py` | 22 checks of the live lot map: one row per space, colours equal `fn_space_status`, each role sees only its own rows, the map is read only |
 | `test_optimizer.py` | 57 checks of query optimization (Elmasri chapters 18 and 19): optimizer statistics and indexes, the access path or join algorithm each `EXPLAIN PLAN` case must show, same rows with and without a hint, the optimizer chooses the cheaper plan, selectivity estimates near the real counts, external sort cost |
-| `test_qr_flow.py --live` | 19 checks of the QR pass: pass image generated and read back, entry in a standard space, a second entry refused, the kiosk of another lot refused, every QR stay priced by `FN_EXIT_FEE` (also in a Saudi lot, in SAR), an existing plate refused, payment; needs `qrcode` and `opencv-python` from `requirements.txt` |
+| `test_qr_flow.py --live` | 23 checks of the QR pass: pass image generated and read back, registration with a phone number, entry in a standard space, a second entry refused, the kiosk of another lot refused, every QR stay priced by `FN_EXIT_FEE` (also in a Saudi lot, in SAR), an existing plate refused, payment; needs `qrcode` and `opencv-python` from `requirements.txt` |
 
 Passing the gates does not replace a human review. The work rules are in [`review/WORKFLOW.md`](review/WORKFLOW.md): a phase is not called done without machine checks, negative tests and an independent review, and the only status words are Fixed, Partly, Open and Not checked.
 

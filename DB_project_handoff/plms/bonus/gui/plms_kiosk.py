@@ -312,6 +312,7 @@ class Kiosk:
             ("First Name *", "first_name", "e.g. Kareem"),
             ("Last Name *", "last_name", "e.g. Hassan"),
             ("Email Address *", "email", "name@example.com"),
+            ("Mobile Phone *", "phone", "e.g. 010 1234 5678"),
             ("Vehicle Plate *", "plate", "e.g. CAI 4821"),
             ("Vehicle Color", "color", "e.g. White"),
             ("National ID (optional)", "national_id", "10 or 14 digits"),
@@ -344,7 +345,7 @@ class Kiosk:
         vals = {k: e.get().strip() for k, e in self.reg_entries.items()}
         try:
             res = self.db.register_driver(
-                vals["first_name"], vals["last_name"], vals["email"], vals["national_id"],
+                vals["first_name"], vals["last_name"], vals["email"], vals["national_id"], vals["phone"],
                 vals["plate"], vals["color"], self.kiosk_id()
             )
         except oracledb.DatabaseError as e:
