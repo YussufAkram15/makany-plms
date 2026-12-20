@@ -120,22 +120,22 @@ for e in m["entities"]:
             out.append(f"CREATE INDEX {name('IX', e['name'], a['name'])} ON {e['name']} ({a['name']});\n")
             nix += 1
 
-# Query-optimization indexes (Elmasri Ch. 19 §19.4 S6/S8/S10 & §19.7.4): composite, partial (sparse), and non-unique function-based indexes
+# Query-optimization indexes (Elmasri 7th ed. §18.3.1 and §18.3.2: S6 secondary index, S7b functional index, S9 composite index; §19.7.4): composite, partial (sparse), and non-unique function-based indexes
 OPT_INDEXES = [
-    ("IX_VEHICLE_PLATE_NORM",    "VEHICLE",             "REPLACE(UPPER(plate_number), ' ', '')",                                    "S10 function-based index: kiosk plate lookup ignoring case and spaces"),
-    ("IX_SESSION_OPEN_VEH",      "PARKING_SESSION",     "CASE WHEN exit_time IS NULL THEN vehicle_id END",                          "S10 sparse partial index: only currently open sessions by vehicle"),
-    ("IX_SESSION_OPEN_SPACE",    "PARKING_SESSION",     "CASE WHEN exit_time IS NULL THEN parking_space_id END",                    "S10 sparse partial index: only currently open sessions by space"),
-    ("IX_SESSION_TIME_RANGE",    "PARKING_SESSION",     "exit_time, entry_time, parking_space_id",                                  "S8 composite covering index: 30-day occupancy and duration reports"),
-    ("IX_OCC_LOG_SPACE_TIME",    "SPACE_OCCUPANCY_LOG", "parking_space_id, changed_at DESC, space_occupancy_log_id DESC",           "S8 + Top-k index: latest occupancy status per space without sort"),
-    ("IX_AUDIT_LOG_LOOKUP",      "AUDIT_LOG",           "table_name, column_name, record_id, changed_at",                           "S8 composite index: 15-minute failed-login lockout lookup"),
-    ("IX_PAYMENT_CREATED_AT",    "PAYMENT",             "created_at",                                                               "S6 B+-tree range index: date-windowed revenue reports (Report 3a)"),
-    ("IX_PEAK_PERIOD_TARIFF_WD", "PEAK_PERIOD",         "tariff_id, weekday",                                                       "S8 composite index: peak surcharge lookup in fn_block_price"),
-    ("IX_PERMIT_STATUS_END",     "MONTHLY_PERMIT",      "permit_status, end_date",                                                  "S8 composite index: expiring/active permits (Report 12, R10/R12)"),
-    ("IX_RES_SPACE_TIME",        "RESERVATION",         "parking_space_id, cancelled_at, start_time, end_time",                     "S8 composite index: reservation overlap & space-status checks"),
-    ("IX_MAINT_SPACE_STATUS",    "MAINTENANCE_TASK",    "parking_space_id, task_status",                                            "S8 composite index: open maintenance check in fn_space_status"),
-    ("IX_TARIFF_ZONE_VALID",     "TARIFF",              "parking_zone_id, valid_to",                                                "S8 composite index: active tariff lookup (valid_to IS NULL)"),
+    ("IX_VEHICLE_PLATE_NORM",    "VEHICLE",             "REPLACE(UPPER(plate_number), ' ', '')",                                    "S7b functional index: kiosk plate lookup ignoring case and spaces"),
+    ("IX_SESSION_OPEN_VEH",      "PARKING_SESSION",     "CASE WHEN exit_time IS NULL THEN vehicle_id END",                          "S7b functional index with CASE (sparse): only currently open sessions by vehicle"),
+    ("IX_SESSION_OPEN_SPACE",    "PARKING_SESSION",     "CASE WHEN exit_time IS NULL THEN parking_space_id END",                    "S7b functional index with CASE (sparse): only currently open sessions by space"),
+    ("IX_SESSION_TIME_RANGE",    "PARKING_SESSION",     "exit_time, entry_time, parking_space_id",                                  "S9 composite index: 30-day occupancy and duration reports"),
+    ("IX_OCC_LOG_SPACE_TIME",    "SPACE_OCCUPANCY_LOG", "parking_space_id, changed_at DESC, space_occupancy_log_id DESC",           "S9 composite index (descending, top-1): latest occupancy status per space without sort"),
+    ("IX_AUDIT_LOG_LOOKUP",      "AUDIT_LOG",           "table_name, column_name, record_id, changed_at",                           "S9 composite index: 15-minute failed-login lockout lookup"),
+    ("IX_PAYMENT_CREATED_AT",    "PAYMENT",             "created_at",                                                               "S6 B+-tree secondary index, range: date-windowed revenue reports (Report 3a)"),
+    ("IX_PEAK_PERIOD_TARIFF_WD", "PEAK_PERIOD",         "tariff_id, weekday",                                                       "S9 composite index: peak surcharge lookup in fn_block_price"),
+    ("IX_PERMIT_STATUS_END",     "MONTHLY_PERMIT",      "permit_status, end_date",                                                  "S9 composite index: expiring/active permits (Report 12, R10/R12)"),
+    ("IX_RES_SPACE_TIME",        "RESERVATION",         "parking_space_id, cancelled_at, start_time, end_time",                     "S9 composite index: reservation overlap & space-status checks"),
+    ("IX_MAINT_SPACE_STATUS",    "MAINTENANCE_TASK",    "parking_space_id, task_status",                                            "S9 composite index: open maintenance check in fn_space_status"),
+    ("IX_TARIFF_ZONE_VALID",     "TARIFF",              "parking_zone_id, valid_to",                                                "S9 composite index: active tariff lookup (valid_to IS NULL)"),
 ]
-out.append("\n-- Query-optimization indexes (Elmasri Ch. 19 §19.4 S6/S8/S10 & §19.7.4): composite, partial, and function-based (all non-unique)\n")
+out.append("\n-- Query-optimization indexes (Elmasri 7th ed. §18.3.1 and §18.3.2: S6 secondary index, S7b functional index, S9 composite index; §19.7.4): composite, partial, and function-based (all non-unique)\n")
 for ix_name, tbl, expr, why in OPT_INDEXES:
     assert len(ix_name) <= 30, f"index name > 30 chars: {ix_name}"
     out.append(f"-- {why}\nCREATE INDEX {ix_name} ON {tbl} ({expr});\n")

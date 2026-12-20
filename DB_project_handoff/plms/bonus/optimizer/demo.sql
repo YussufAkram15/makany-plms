@@ -19,7 +19,7 @@ SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
 -- [s6_secondary] outline point 11: S6 B+-tree secondary index. Range on a secondary index (new index IX_PAYMENT_CREATED_AT)
 EXPLAIN PLAN FOR
-SELECT * FROM payment p WHERE p.created_at >= TIMESTAMP '2026-12-17 00:00:00';
+SELECT /*+ INDEX(p IX_PAYMENT_CREATED_AT) */ * FROM payment p WHERE p.created_at >= TIMESTAMP '2026-12-17 00:00:00';
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
 -- [s6_unique] outline point 11: S6 B+-tree secondary index. Equality on a unique secondary index
@@ -27,22 +27,27 @@ EXPLAIN PLAN FOR
 SELECT * FROM customer WHERE email = 'x@example.com';
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
--- [s10_function] outline point 12: S10 composite or function-based index. Plate lookup ignoring case and spaces (new function-based index)
+-- [s7b_function] outline point 11: S7b functional index. Plate lookup ignoring case and spaces (new functional index on REPLACE(UPPER(plate_number), ' ', ''))
 EXPLAIN PLAN FOR
 SELECT * FROM vehicle WHERE REPLACE(UPPER(plate_number), ' ', '') = 'ABC1234';
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
--- [s10_partial] outline point 12: S10 sparse (partial) index. Open stays only: the index holds a key only while exit_time is NULL
+-- [s7b_sparse] outline point 11: S7b functional index (CASE expression, sparse). Open stays only: the index key is NULL, so not stored, once exit_time is set
 EXPLAIN PLAN FOR
 SELECT parking_session_id FROM parking_session WHERE CASE WHEN exit_time IS NULL THEN parking_space_id END = 5;
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
--- [s8_composite] outline point 12: S8 conjunctive selection, composite index. Two conditions answered by one index (status, end date)
+-- [s8_individual] outline point 12: S8 conjunctive selection, individual index. One condition uses an index, the other is checked on the rows found (filter)
+EXPLAIN PLAN FOR
+SELECT * FROM payment WHERE cash_drawer_session_id = 5 AND payment_method = 'CASH';
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
+
+-- [s9_composite] outline point 12: S9 conjunctive selection, composite index. Two conditions answered by one composite index (status, end date)
 EXPLAIN PLAN FOR
 SELECT * FROM monthly_permit WHERE permit_status = 'ACTIVE' AND end_date BETWEEN DATE '2026-12-20' AND DATE '2027-01-19';
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
--- [s9_pointers] outline point 12: S9 conjunctive selection, intersection of record pointers. Two single-column indexes, their rowids are intersected
+-- [s10_pointers] outline point 12: S10 conjunctive selection, intersection of record pointers. Two single-column indexes: their record pointers (rowids) are intersected
 EXPLAIN PLAN FOR
 SELECT /*+ INDEX_COMBINE(p IX_PAYMENT_CREATED_AT IX_PAYMENT_CASH_DRAWER_SESSION) */ * FROM payment p WHERE p.cash_drawer_session_id = 5 AND p.created_at >= TIMESTAMP '2026-10-01 00:00:00';
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
@@ -72,7 +77,7 @@ EXPLAIN PLAN FOR
 SELECT s.parking_session_id FROM parking_session s WHERE s.exit_time - s.entry_time > (SELECT AVG(x.exit_time - x.entry_time) FROM parking_session x WHERE x.vehicle_id = s.vehicle_id);
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
--- [sq_filter] outline point 4: Correlated subquery, nested-loop style. The same query with unnesting forbidden: the subquery runs once per outer row (FILTER)
+-- [sq_filter] outline point 4: Correlated subquery, nested-loop style. The same query with unnesting forbidden: the subquery is evaluated per outer row (FILTER; Oracle reuses the result for equal vehicle ids)
 EXPLAIN PLAN FOR
 SELECT /*+ NO_UNNEST(@sq) */ s.parking_session_id FROM parking_session s WHERE s.exit_time - s.entry_time > (SELECT /*+ QB_NAME(sq) */ AVG(x.exit_time - x.entry_time) FROM parking_session x WHERE x.vehicle_id = s.vehicle_id);
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
@@ -84,7 +89,7 @@ SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
 -- [semi_nl] outline point 5: Semi-join. EXISTS: customers that have a reservation (stop at the first match)
 EXPLAIN PLAN FOR
-SELECT c.customer_id FROM customer c WHERE EXISTS (SELECT 1 FROM reservation r WHERE r.customer_id = c.customer_id);
+SELECT c.customer_id FROM customer c WHERE EXISTS (SELECT /*+ NL_SJ */ 1 FROM reservation r WHERE r.customer_id = c.customer_id);
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
 -- [semi_hash] outline point 5: Semi-join. The same EXISTS as a hash semi-join
@@ -94,7 +99,7 @@ SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
 -- [anti_nl] outline point 6: Anti-join. NOT EXISTS: customers without a reservation
 EXPLAIN PLAN FOR
-SELECT c.customer_id FROM customer c WHERE NOT EXISTS (SELECT 1 FROM reservation r WHERE r.customer_id = c.customer_id);
+SELECT c.customer_id FROM customer c WHERE NOT EXISTS (SELECT /*+ NL_AJ */ 1 FROM reservation r WHERE r.customer_id = c.customer_id);
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
 -- [anti_hash] outline point 6: Anti-join. The same NOT EXISTS as a hash anti-join
@@ -104,7 +109,7 @@ SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
 -- [anti_notin] outline point 6: Anti-join. NOT IN gives the same anti-join (both columns are NOT NULL)
 EXPLAIN PLAN FOR
-SELECT c.customer_id FROM customer c WHERE c.customer_id NOT IN (SELECT r.customer_id FROM reservation r);
+SELECT c.customer_id FROM customer c WHERE c.customer_id NOT IN (SELECT /*+ NL_AJ */ r.customer_id FROM reservation r);
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
 -- [join_natural] outline point 16: Optimizer's own choice. Sessions joined to payments, no hint: the cheapest plan is chosen
@@ -112,7 +117,7 @@ EXPLAIN PLAN FOR
 SELECT s.entry_time, p.created_at FROM parking_session s JOIN payment p ON p.parking_session_id = s.parking_session_id;
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
--- [join_merge] outline point 8, 9: Sort-merge join. Both inputs are sorted on the join column (sorting phase), then merged (merging phase)
+-- [join_merge] outline point 16: Sort-merge join (J2). Both inputs are sorted on the join column (SORT JOIN), then merged (MERGE JOIN)
 EXPLAIN PLAN FOR
 SELECT /*+ LEADING(p s) USE_MERGE(s) */ s.entry_time, p.created_at FROM parking_session s JOIN payment p ON p.parking_session_id = s.parking_session_id;
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
@@ -127,7 +132,12 @@ EXPLAIN PLAN FOR
 SELECT /*+ LEADING(p s) USE_NL(s) */ s.entry_time, p.created_at FROM parking_session s JOIN payment p ON p.parking_session_id = s.parking_session_id;
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
 
--- [sort_order] outline point 7: Sorting a table. ORDER BY on a column without an index: the whole table is sorted
+-- [sort_order] outline point 7: Sorting a table. ORDER BY on a column without an index: the whole table is sorted (in memory: 13 blocks)
 EXPLAIN PLAN FOR
 SELECT * FROM parking_session ORDER BY entry_time DESC, vehicle_id;
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));
+
+-- [sort_big] outline point 7: External sorting. A sort that does not fit in memory: 740,000 rows are sorted, the plan needs about 96 MB of temporary disk space
+EXPLAIN PLAN FOR
+SELECT * FROM payment a, payment b ORDER BY a.created_at, b.payment_id;
 SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'TYPICAL'));

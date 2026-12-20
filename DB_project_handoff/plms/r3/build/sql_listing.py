@@ -11,7 +11,7 @@ FILES = [
  ("r3/sql/00_create_user.sql", "Schema owner PARKING"),
  ("r3/sql/01_create_tables.sql", "R3: all 78 tables (columns, data types, NOT NULL, DEFAULT, PRIMARY KEY)"),
  ("r3/sql/02_constraints.sql", "R3: foreign keys, UNIQUE, CHECK (including the exclusive-arc rules)"),
- ("r3/sql/03_indexes.sql", "R3: indexes (foreign keys, function-based unique indexes)"),
+ ("r3/sql/03_indexes.sql", "R3: indexes (foreign keys, function-based unique indexes, 12 query-optimization indexes)"),
  ("r3/sql/04_triggers.sql", "R3: business rules R01 to R27 as triggers, time functions, space status"),
  ("bonus/sql/06_audit.sql", "Bonus: audit triggers on 30 tables and the secure login package PKG_PLMS"),
  ("bonus/sql/07_views.sql", "Bonus: views and public synonyms"),
@@ -22,6 +22,7 @@ FILES = [
  ("bonus/sql/11_exit_fee.sql", "Bonus: FN_EXIT_FEE (the exit fee in PL/SQL)"),
  ("bonus/sql/12_kiosk.sql", "Bonus: pay-on-foot kiosk package PKG_KIOSK"),
  ("bonus/sql/13_lot_map.sql", "Bonus: live lot map views V_LOT_MAP and V_MGR_LOT_MAP (read only)"),
+ ("bonus/sql/14_optimizer_stats.sql", "Bonus: optimizer statistics (DBMS_STATS) for query optimization"),
 ]
 W, H = A4
 FS, LH, LM, TM, BM = 6.6, 7.5, 34, 40, 34
