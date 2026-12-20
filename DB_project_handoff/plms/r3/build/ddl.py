@@ -111,15 +111,6 @@ out = [HEAD, "-- 03_indexes.sql: function-based unique indexes. CASE returns NUL
        "-- so these enforce 'at most one current row' rules that a plain UNIQUE constraint cannot.\n\n"]
 for i in m["indexes"]:
     out.append(f"-- {i['rule']}\nCREATE UNIQUE INDEX {i['name']} ON {i['table']} ({i['expression']});\n\n")
-out.append("-- Indexes on foreign-key columns that no primary key or UNIQUE constraint already starts with (speeds up joins and parent deletes)\n")
-nix = 0
-for e in m["entities"]:
-    lead = {pk_cols(e)[0]} | {u[0] for u in e["unique"]} | {a["name"] for a in e["attributes"] if a["unique"]}
-    for a in e["attributes"]:
-        if a["fk"] and a["name"] not in lead:
-            out.append(f"CREATE INDEX {name('IX', e['name'], a['name'])} ON {e['name']} ({a['name']});\n")
-            nix += 1
-
 # Query-optimization indexes (Elmasri 7th ed. §18.3.1 and §18.3.2: S6 secondary index, S7b functional index, S9 composite index; §19.7.4): composite, partial (sparse), and non-unique function-based indexes
 OPT_INDEXES = [
     ("IX_VEHICLE_PLATE_NORM",    "VEHICLE",             "REPLACE(UPPER(plate_number), ' ', '')",                                    "S7b functional index: kiosk plate lookup ignoring case and spaces"),
@@ -135,6 +126,17 @@ OPT_INDEXES = [
     ("IX_MAINT_SPACE_STATUS",    "MAINTENANCE_TASK",    "parking_space_id, task_status",                                            "S9 composite index: open maintenance check in fn_space_status"),
     ("IX_TARIFF_ZONE_VALID",     "TARIFF",              "parking_zone_id, valid_to",                                                "S9 composite index: active tariff lookup (valid_to IS NULL)"),
 ]
+
+out.append("-- Indexes on foreign-key columns that no primary key or UNIQUE constraint or query-optimization index (below) already starts with (speeds up joins and parent deletes)\n")
+nix = 0
+for e in m["entities"]:
+    lead = {pk_cols(e)[0]} | {u[0] for u in e["unique"]} | {a["name"] for a in e["attributes"] if a["unique"]}
+    lead |= {cols.split(",")[0].strip() for _n, tb, cols, _w in OPT_INDEXES if tb == e["name"]}      # a composite index that starts with the column already serves the foreign key
+    for a in e["attributes"]:
+        if a["fk"] and a["name"] not in lead:
+            out.append(f"CREATE INDEX {name('IX', e['name'], a['name'])} ON {e['name']} ({a['name']});\n")
+            nix += 1
+
 out.append("\n-- Query-optimization indexes (Elmasri 7th ed. §18.3.1 and §18.3.2: S6 secondary index, S7b functional index, S9 composite index; §19.7.4): composite, partial, and function-based (all non-unique)\n")
 for ix_name, tbl, expr, why in OPT_INDEXES:
     assert len(ix_name) <= 30, f"index name > 30 chars: {ix_name}"

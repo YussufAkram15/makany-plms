@@ -312,7 +312,7 @@ r1/build/content.js + config.json ──► r1/build/make.sh ──► SRS
 | `test_fee.py` | the fee function equals every stored session payment |
 | `test_roles.py` | 85 role checks (what each role can and cannot do) |
 | `test_gui_db.py` | 40 checks of the GUI data layer (all DML, errors, 12-hour times) |
-| `test_kiosk.py` | 33 checks of the kiosk package |
+| `test_kiosk.py` | 38 checks of the kiosk package, including two kiosks paying for one plate at the same moment |
 | `test_lot_map.py` | 22 checks of the live lot map: one row per space, colours equal `fn_space_status`, each role sees only its own rows, the map is read only |
 | `test_optimizer.py` | 57 checks of query optimization (Elmasri chapters 18 and 19): optimizer statistics and indexes, the access path or join algorithm each `EXPLAIN PLAN` case must show, same rows with and without a hint, the optimizer chooses the cheaper plan, selectivity estimates near the real counts, external sort cost |
 

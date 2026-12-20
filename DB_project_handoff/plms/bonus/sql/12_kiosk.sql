@@ -40,7 +40,12 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
          WHERE REPLACE(UPPER(v.plate_number), ' ', '') = v_key;
       END IF;
     EXCEPTION
-      WHEN NO_DATA_FOUND THEN RAISE_APPLICATION_ERROR(-20130, 'No car with this plate is parked here. Check the plate, or ask the cashier.');
+      WHEN NO_DATA_FOUND THEN
+        -- a car of this plate that left a moment ago (paid at another machine, or this driver pressed twice): say so, in the time of its lot
+        SELECT COUNT(*) INTO n FROM vehicle v JOIN parking_session s ON s.vehicle_id = v.vehicle_id
+         WHERE REPLACE(UPPER(v.plate_number), ' ', '') = v_key AND s.exit_time >= fn_session_now(s.parking_session_id) - INTERVAL '10' MINUTE AND ROWNUM = 1;
+        IF n > 0 THEN RAISE_APPLICATION_ERROR(-20130, 'This car has just been paid or has left. Please check the plate.'); END IF;
+        RAISE_APPLICATION_ERROR(-20130, 'No car with this plate is parked here. Check the plate, or ask the cashier.');
       WHEN TOO_MANY_ROWS THEN RAISE_APPLICATION_ERROR(-20130, 'More than one car matches this plate. Please ask the cashier.');
       WHEN e_busy THEN RAISE_APPLICATION_ERROR(-20130, 'This car is being handled at the cashier right now. Please try again in a moment.');
     END;
