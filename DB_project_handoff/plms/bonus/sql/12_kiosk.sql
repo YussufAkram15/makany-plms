@@ -14,11 +14,62 @@ CREATE OR REPLACE PACKAGE pkg_kiosk AS
   PROCEDURE quote (p_plate VARCHAR2, p_lot OUT VARCHAR2, p_entry OUT TIMESTAMP, p_minutes OUT NUMBER, p_currency OUT VARCHAR2,
                    p_fee OUT NUMBER, p_tax_name OUT VARCHAR2, p_tax_rate OUT NUMBER, p_tax OUT NUMBER, p_total OUT NUMBER);
   PROCEDURE pay (p_plate VARCHAR2, p_kiosk NUMBER, p_method VARCHAR2, p_expected_total NUMBER, p_payment OUT NUMBER, p_total OUT NUMBER);
+  PROCEDURE register_driver (p_first_name VARCHAR2, p_last_name VARCHAR2, p_email VARCHAR2, p_national_id VARCHAR2,
+                             p_plate VARCHAR2, p_color VARCHAR2, p_kiosk NUMBER,
+                             p_customer_id OUT NUMBER, p_vehicle_id OUT NUMBER, p_plate_norm OUT VARCHAR2, p_qr_code OUT VARCHAR2);
+  PROCEDURE qr_enter (p_qr_code VARCHAR2, p_kiosk NUMBER, p_session_id OUT NUMBER, p_driver_name OUT VARCHAR2,
+                      p_plate OUT VARCHAR2, p_lot OUT VARCHAR2, p_zone OUT VARCHAR2, p_space_no OUT VARCHAR2,
+                      p_entry OUT TIMESTAMP, p_ticket_no OUT VARCHAR2);
+  PROCEDURE qr_quote (p_qr_code VARCHAR2, p_kiosk NUMBER, p_driver_name OUT VARCHAR2, p_plate OUT VARCHAR2,
+                      p_lot OUT VARCHAR2, p_space_no OUT VARCHAR2, p_entry OUT TIMESTAMP, p_minutes OUT NUMBER,
+                      p_currency OUT VARCHAR2, p_fee OUT NUMBER, p_tax_name OUT VARCHAR2, p_tax_rate OUT NUMBER,
+                      p_tax OUT NUMBER, p_total OUT NUMBER);
 END pkg_kiosk;
 /
 
 CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
   e_busy EXCEPTION; PRAGMA EXCEPTION_INIT(e_busy, -30006);
+  e_blacklisted EXCEPTION; PRAGMA EXCEPTION_INIT(e_blacklisted, -20009);
+
+  -- resolve a Makany QR code ('MAKANY-QR|<customer_id>|<plate>') to the registered customer and vehicle
+  PROCEDURE resolve_qr (p_qr_code VARCHAR2, p_customer_id OUT NUMBER, p_vehicle_id OUT NUMBER,
+                        p_driver_name OUT VARCHAR2, p_plate OUT VARCHAR2) IS
+    v_raw VARCHAR2(400) := TRIM(p_qr_code);
+    v_p1  PLS_INTEGER;
+    v_p2  PLS_INTEGER;
+    v_cid NUMBER;
+    v_plt VARCHAR2(40);
+  BEGIN
+    IF v_raw IS NULL OR UPPER(SUBSTR(v_raw, 1, 10)) <> 'MAKANY-QR|' THEN
+      RAISE_APPLICATION_ERROR(-20135, 'Unrecognized QR code. Please scan your Makany parking pass.');
+    END IF;
+    v_p1 := INSTR(v_raw, '|', 1, 1);
+    v_p2 := INSTR(v_raw, '|', 1, 2);
+    IF v_p2 = 0 THEN
+      RAISE_APPLICATION_ERROR(-20135, 'Invalid Makany QR code format. Gate remains closed.');
+    END IF;
+    BEGIN
+      v_cid := TO_NUMBER(TRIM(SUBSTR(v_raw, v_p1 + 1, v_p2 - v_p1 - 1)));
+    EXCEPTION WHEN VALUE_ERROR THEN
+      RAISE_APPLICATION_ERROR(-20135, 'Invalid Makany QR code. Gate remains closed.');
+    END;
+    v_plt := REPLACE(UPPER(TRIM(SUBSTR(v_raw, v_p2 + 1))), ' ', '');
+    IF v_plt IS NULL OR LENGTH(v_plt) < 3 OR LENGTH(v_plt) > 15 THEN
+      RAISE_APPLICATION_ERROR(-20135, 'Invalid vehicle plate in QR code. Gate remains closed.');
+    END IF;
+    BEGIN
+      SELECT c.customer_id, v.vehicle_id, c.first_name || ' ' || c.last_name, v.plate_number
+        INTO p_customer_id, p_vehicle_id, p_driver_name, p_plate
+        FROM customer c
+        JOIN customer_vehicle cv ON cv.customer_id = c.customer_id AND cv.end_date IS NULL
+        JOIN vehicle v ON v.vehicle_id = cv.vehicle_id
+       WHERE c.customer_id = v_cid
+         AND REPLACE(UPPER(v.plate_number), ' ', '') = v_plt
+       FETCH FIRST 1 ROWS ONLY;
+    EXCEPTION WHEN NO_DATA_FOUND THEN
+      RAISE_APPLICATION_ERROR(-20135, 'This QR pass is not registered or no longer active. Gate remains closed.');
+    END;
+  END;
 
   -- the open session of a plate (spaces and case ignored); single-pass lookup using IX_VEHICLE_PLATE_NORM + IX_SESSION_OPEN_VEH
   FUNCTION open_session (p_plate VARCHAR2, p_lock BOOLEAN DEFAULT FALSE) RETURN NUMBER IS
@@ -59,9 +110,10 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
 
   PROCEDURE price (p_session NUMBER, p_now TIMESTAMP, p_lot OUT VARCHAR2, p_entry OUT TIMESTAMP, p_currency OUT VARCHAR2, p_fee OUT NUMBER,
                    p_tax_id OUT NUMBER, p_tax_name OUT VARCHAR2, p_tax_rate OUT NUMBER, p_tax OUT NUMBER, p_total OUT NUMBER) IS
-    v_country NUMBER;
+    v_country NUMBER; v_is_qr NUMBER; v_perm NUMBER; v_mins NUMBER;
   BEGIN
-    SELECT l.lot_name, s.entry_time, cu.currency_code, co.country_id INTO p_lot, p_entry, p_currency, v_country
+    SELECT l.lot_name, s.entry_time, cu.currency_code, co.country_id, s.monthly_permit_id
+      INTO p_lot, p_entry, p_currency, v_country, v_perm
       FROM parking_session s
       JOIN parking_space sp ON sp.parking_space_id = s.parking_space_id
       JOIN parking_zone z   ON z.parking_zone_id   = sp.parking_zone_id
@@ -72,7 +124,18 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
       JOIN country co       ON co.country_id       = ci.country_id
       JOIN currency cu      ON cu.currency_id      = co.currency_id
      WHERE s.parking_session_id = p_session;
-    p_fee := fn_exit_fee(p_session, p_now);
+    SELECT COUNT(*) INTO v_is_qr FROM ticket WHERE parking_session_id = p_session AND ticket_number LIKE 'QR-%' AND ROWNUM = 1;
+    IF v_is_qr > 0 THEN
+      IF v_perm IS NOT NULL THEN
+        p_fee := 0;
+      ELSE
+        -- QR self-service rate: 10,000 EGP per hour, calculated by minutes stayed (minimum 1 minute)
+        v_mins := GREATEST(1, CEIL((CAST(p_now AS DATE) - CAST(p_entry AS DATE)) * 1440));
+        p_fee := ROUND(v_mins * (10000 / 60), 2);
+      END IF;
+    ELSE
+      p_fee := fn_exit_fee(p_session, p_now);
+    END IF;
     BEGIN
       SELECT tax_id, tax_name, tax_rate INTO p_tax_id, p_tax_name, p_tax_rate FROM tax
        WHERE country_id = v_country AND valid_from <= TRUNC(CAST(p_now AS DATE)) AND (valid_to IS NULL OR valid_to >= TRUNC(CAST(p_now AS DATE)))
@@ -133,6 +196,238 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
     ROLLBACK;
     p_payment := NULL;
     RAISE;
+  END;
+
+  PROCEDURE register_driver (p_first_name VARCHAR2, p_last_name VARCHAR2, p_email VARCHAR2, p_national_id VARCHAR2,
+                             p_plate VARCHAR2, p_color VARCHAR2, p_kiosk NUMBER,
+                             p_customer_id OUT NUMBER, p_vehicle_id OUT NUMBER, p_plate_norm OUT VARCHAR2, p_qr_code OUT VARCHAR2) IS
+    v_fn VARCHAR2(40) := TRIM(p_first_name);
+    v_ln VARCHAR2(40) := TRIM(p_last_name);
+    v_em VARCHAR2(100) := LOWER(TRIM(p_email));
+    v_nid VARCHAR2(14) := NULLIF(TRIM(p_national_id), '');
+    v_col VARCHAR2(20) := NVL(NULLIF(TRIM(p_color), ''), 'White');
+    v_klot NUMBER; v_country NUMBER; v_now TIMESTAMP; v_model NUMBER; n NUMBER;
+  BEGIN
+    IF v_fn IS NULL OR v_ln IS NULL THEN
+      RAISE_APPLICATION_ERROR(-20134, 'Please enter both first name and last name.');
+    END IF;
+    IF v_em IS NULL OR INSTR(v_em, '@') < 2 OR INSTR(v_em, '.', INSTR(v_em, '@')) = 0 THEN
+      RAISE_APPLICATION_ERROR(-20134, 'Please enter a valid email address to receive your QR pass.');
+    END IF;
+    p_plate_norm := UPPER(TRIM(p_plate));
+    IF p_plate_norm IS NULL OR LENGTH(REPLACE(p_plate_norm, ' ', '')) < 3 OR LENGTH(p_plate_norm) > 15 THEN
+      RAISE_APPLICATION_ERROR(-20134, 'Please enter a valid vehicle plate number (3 to 15 characters).');
+    END IF;
+    BEGIN
+      SELECT d.parking_lot_id INTO v_klot
+        FROM payment_kiosk k2 JOIN device d ON d.device_id = k2.device_id
+       WHERE d.device_id = p_kiosk AND d.device_status = 'ACTIVE';
+    EXCEPTION WHEN NO_DATA_FOUND THEN
+      RAISE_APPLICATION_ERROR(-20132, 'This kiosk is not in service. Please ask the cashier.');
+    END;
+    v_country := fn_country_of_lot(v_klot);
+    v_now := fn_lot_now(v_klot);
+
+    SELECT COUNT(*) INTO n FROM customer WHERE LOWER(email) = v_em;
+    IF n > 0 THEN
+      RAISE_APPLICATION_ERROR(-20134, 'This email is already registered. Please use your existing QR pass.');
+    END IF;
+    IF v_nid IS NOT NULL THEN
+      SELECT COUNT(*) INTO n FROM customer WHERE national_id = v_nid;
+      IF n > 0 THEN
+        RAISE_APPLICATION_ERROR(-20134, 'This national ID is already registered.');
+      END IF;
+    END IF;
+
+    BEGIN
+      SELECT vehicle_id INTO p_vehicle_id FROM vehicle
+       WHERE REPLACE(UPPER(plate_number), ' ', '') = REPLACE(p_plate_norm, ' ', '')
+       FETCH FIRST 1 ROWS ONLY;
+      SELECT COUNT(*) INTO n FROM customer_vehicle WHERE vehicle_id = p_vehicle_id AND end_date IS NULL;
+      IF n > 0 THEN
+        RAISE_APPLICATION_ERROR(-20134, 'This vehicle plate is already registered to another driver.');
+      END IF;
+    EXCEPTION WHEN NO_DATA_FOUND THEN
+      SELECT vehicle_model_id INTO v_model FROM vehicle_model ORDER BY vehicle_model_id FETCH FIRST 1 ROWS ONLY;
+      INSERT INTO vehicle (vehicle_model_id, country_id, plate_number, color)
+      VALUES (v_model, v_country, p_plate_norm, v_col)
+      RETURNING vehicle_id INTO p_vehicle_id;
+    END;
+
+    INSERT INTO customer (first_name, last_name, national_id, email, registered_at)
+    VALUES (v_fn, v_ln, v_nid, v_em, TRUNC(CAST(v_now AS DATE)))
+    RETURNING customer_id INTO p_customer_id;
+
+    INSERT INTO customer_vehicle (customer_id, vehicle_id, start_date)
+    VALUES (p_customer_id, p_vehicle_id, TRUNC(CAST(v_now AS DATE)));
+
+    p_qr_code := 'MAKANY-QR|' || p_customer_id || '|' || p_plate_norm;
+    COMMIT;
+  EXCEPTION WHEN OTHERS THEN
+    ROLLBACK;
+    p_customer_id := NULL; p_vehicle_id := NULL; p_qr_code := NULL;
+    RAISE;
+  END;
+
+  PROCEDURE qr_enter (p_qr_code VARCHAR2, p_kiosk NUMBER, p_session_id OUT NUMBER, p_driver_name OUT VARCHAR2,
+                      p_plate OUT VARCHAR2, p_lot OUT VARCHAR2, p_zone OUT VARCHAR2, p_space_no OUT VARCHAR2,
+                      p_entry OUT TIMESTAMP, p_ticket_no OUT VARCHAR2) IS
+    v_cid NUMBER; v_vid NUMBER; v_klot NUMBER; v_now TIMESTAMP; v_space NUMBER; v_zone_id NUMBER;
+    v_tariff NUMBER; v_res_id NUMBER := NULL; v_perm_id NUMBER := NULL; n NUMBER;
+  BEGIN
+    BEGIN
+      SELECT d.parking_lot_id, l.lot_name INTO v_klot, p_lot
+        FROM payment_kiosk k2 JOIN device d ON d.device_id = k2.device_id
+        JOIN parking_lot l ON l.parking_lot_id = d.parking_lot_id
+       WHERE d.device_id = p_kiosk AND d.device_status = 'ACTIVE';
+    EXCEPTION WHEN NO_DATA_FOUND THEN
+      RAISE_APPLICATION_ERROR(-20132, 'This kiosk is not in service. Gate remains closed.');
+    END;
+
+    resolve_qr(p_qr_code, v_cid, v_vid, p_driver_name, p_plate);
+    v_now := fn_lot_now(v_klot);
+
+    SELECT COUNT(*) INTO n FROM parking_session WHERE vehicle_id = v_vid AND exit_time IS NULL;
+    IF n > 0 THEN
+      RAISE_APPLICATION_ERROR(-20136, 'This vehicle already has an active stay inside a lot. Use Exit & Pay to leave.');
+    END IF;
+
+    -- 1. Check if the vehicle has a paid reservation ready for check-in in this lot
+    BEGIN
+      SELECT r.reservation_id, r.parking_space_id, sp.parking_zone_id, z.zone_name, sp.space_number
+        INTO v_res_id, v_space, v_zone_id, p_zone, p_space_no
+        FROM reservation r
+        JOIN parking_space sp ON sp.parking_space_id = r.parking_space_id
+        JOIN parking_zone z ON z.parking_zone_id = sp.parking_zone_id
+        JOIN parking_level lv ON lv.parking_level_id = z.parking_level_id
+       WHERE r.vehicle_id = v_vid
+         AND lv.parking_lot_id = v_klot
+         AND r.cancelled_at IS NULL
+         AND v_now >= r.start_time - INTERVAL '2' HOUR
+         AND v_now <= r.start_time + INTERVAL '30' MINUTE
+         AND EXISTS (SELECT 1 FROM payment p WHERE p.reservation_id = r.reservation_id)
+         AND NOT EXISTS (SELECT 1 FROM parking_session s WHERE s.reservation_id = r.reservation_id)
+       ORDER BY r.start_time FETCH FIRST 1 ROWS ONLY;
+    EXCEPTION WHEN NO_DATA_FOUND THEN
+      v_res_id := NULL; v_space := NULL;
+    END;
+
+    -- 2. Otherwise check for an active monthly permit for this vehicle in this lot
+    IF v_res_id IS NULL THEN
+      BEGIN
+        SELECT mp.monthly_permit_id INTO v_perm_id
+          FROM monthly_permit mp
+          JOIN subscription_plan pl ON pl.subscription_plan_id = mp.subscription_plan_id
+          JOIN permit_vehicle pv ON pv.monthly_permit_id = mp.monthly_permit_id AND pv.removed_date IS NULL
+         WHERE pv.vehicle_id = v_vid
+           AND pl.parking_lot_id = v_klot
+           AND mp.permit_status = 'ACTIVE'
+           AND TRUNC(CAST(v_now AS DATE)) BETWEEN mp.start_date AND mp.end_date
+         FETCH FIRST 1 ROWS ONLY;
+      EXCEPTION WHEN NO_DATA_FOUND THEN
+        v_perm_id := NULL;
+      END;
+
+      -- Pick and lock the first AVAILABLE space in this lot that has a valid tariff today
+      FOR rec IN (
+        SELECT sp.parking_space_id, sp.parking_zone_id, z.zone_name, sp.space_number
+          FROM parking_space sp
+          JOIN parking_zone z ON z.parking_zone_id = sp.parking_zone_id
+          JOIN parking_level lv ON lv.parking_level_id = z.parking_level_id
+         WHERE lv.parking_lot_id = v_klot
+           AND sp.space_status = 'AVAILABLE'
+           AND EXISTS (SELECT 1 FROM tariff t
+                        WHERE t.parking_zone_id = sp.parking_zone_id
+                          AND t.valid_from <= TRUNC(CAST(v_now AS DATE))
+                          AND (t.valid_to IS NULL OR t.valid_to >= TRUNC(CAST(v_now AS DATE))))
+         ORDER BY lv.level_number, z.zone_code, sp.space_number
+      ) LOOP
+        BEGIN
+          SELECT parking_space_id INTO v_space FROM parking_space
+           WHERE parking_space_id = rec.parking_space_id AND space_status = 'AVAILABLE'
+             FOR UPDATE SKIP LOCKED;
+          IF fn_space_status(v_space) = 'AVAILABLE' THEN
+            v_zone_id := rec.parking_zone_id;
+            p_zone := rec.zone_name;
+            p_space_no := rec.space_number;
+            EXIT;
+          ELSE
+            v_space := NULL;
+          END IF;
+        EXCEPTION WHEN NO_DATA_FOUND THEN
+          v_space := NULL;
+        END;
+      END LOOP;
+    END IF;
+
+    IF v_space IS NULL THEN
+      RAISE_APPLICATION_ERROR(-20137, 'Sorry, this parking lot is currently full. Gate remains closed.');
+    END IF;
+
+    BEGIN
+      SELECT tariff_id INTO v_tariff FROM tariff
+       WHERE parking_zone_id = v_zone_id
+         AND valid_from <= TRUNC(CAST(v_now AS DATE))
+         AND (valid_to IS NULL OR valid_to >= TRUNC(CAST(v_now AS DATE)))
+       ORDER BY valid_from DESC FETCH FIRST 1 ROWS ONLY;
+    EXCEPTION WHEN NO_DATA_FOUND THEN
+      RAISE_APPLICATION_ERROR(-20137, 'No active tariff is configured for this zone. Please ask the cashier.');
+    END;
+
+    INSERT INTO parking_session (vehicle_id, parking_space_id, tariff_id, reservation_id, monthly_permit_id, entry_time)
+    VALUES (v_vid, v_space, v_tariff, v_res_id, v_perm_id, v_now)
+    RETURNING parking_session_id INTO p_session_id;
+
+    p_ticket_no := 'QR-' || LPAD(p_session_id, 8, '0');
+    INSERT INTO ticket (parking_session_id, ticket_number, ticket_status)
+    VALUES (p_session_id, p_ticket_no, 'ACTIVE');
+
+    p_entry := v_now;
+    COMMIT;
+  EXCEPTION
+    WHEN e_blacklisted THEN
+      ROLLBACK;
+      RAISE_APPLICATION_ERROR(-20138, 'Access denied: this vehicle or driver is blacklisted. Gate remains closed.');
+    WHEN OTHERS THEN
+      ROLLBACK;
+      p_session_id := NULL;
+      RAISE;
+  END;
+
+  PROCEDURE qr_quote (p_qr_code VARCHAR2, p_kiosk NUMBER, p_driver_name OUT VARCHAR2, p_plate OUT VARCHAR2,
+                      p_lot OUT VARCHAR2, p_space_no OUT VARCHAR2, p_entry OUT TIMESTAMP, p_minutes OUT NUMBER,
+                      p_currency OUT VARCHAR2, p_fee OUT NUMBER, p_tax_name OUT VARCHAR2, p_tax_rate OUT NUMBER,
+                      p_tax OUT NUMBER, p_total OUT NUMBER) IS
+    v_cid NUMBER; v_vid NUMBER; v_klot NUMBER; v_session NUMBER; v_now TIMESTAMP; v_tax_id NUMBER; k NUMBER;
+  BEGIN
+    BEGIN
+      SELECT d.parking_lot_id INTO v_klot
+        FROM payment_kiosk k2 JOIN device d ON d.device_id = k2.device_id
+       WHERE d.device_id = p_kiosk AND d.device_status = 'ACTIVE';
+    EXCEPTION WHEN NO_DATA_FOUND THEN
+      RAISE_APPLICATION_ERROR(-20132, 'This kiosk is not in service. Please ask the cashier.');
+    END;
+
+    resolve_qr(p_qr_code, v_cid, v_vid, p_driver_name, p_plate);
+    v_session := open_session(p_plate);
+
+    SELECT COUNT(*) INTO k
+      FROM parking_session s
+      JOIN parking_space sp ON sp.parking_space_id = s.parking_space_id
+      JOIN parking_zone z   ON z.parking_zone_id   = sp.parking_zone_id
+      JOIN parking_level lv ON lv.parking_level_id = z.parking_level_id
+     WHERE s.parking_session_id = v_session AND lv.parking_lot_id = v_klot;
+    IF k = 0 THEN
+      RAISE_APPLICATION_ERROR(-20132, 'This vehicle is parked in another lot. Please use the kiosk of that lot.');
+    END IF;
+
+    SELECT sp.space_number INTO p_space_no
+      FROM parking_session s JOIN parking_space sp ON sp.parking_space_id = s.parking_space_id
+     WHERE s.parking_session_id = v_session;
+
+    v_now := fn_session_now(v_session);
+    price(v_session, v_now, p_lot, p_entry, p_currency, p_fee, v_tax_id, p_tax_name, p_tax_rate, p_tax, p_total);
+    p_minutes := GREATEST(1, CEIL((CAST(v_now AS DATE) - CAST(p_entry AS DATE)) * 1440));
   END;
 END pkg_kiosk;
 /
