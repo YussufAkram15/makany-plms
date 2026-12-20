@@ -775,6 +775,7 @@ INSERT INTO PAYMENT_TRANSACTION (payment_transaction_id, payment_id, attempt_tim
 INSERT INTO PAYMENT_TRANSACTION (payment_transaction_id, payment_id, attempt_time, txn_status, amount, gateway_ref) VALUES (907, 860, TIMESTAMP '2026-12-07 18:43:00', 'APPROVED', 200.00, 'GW0000860');
 
 -- PARKING_SESSION (1190 rows)
+ALTER TRIGGER trg_session_overlap DISABLE;
 INSERT INTO PARKING_SESSION (parking_session_id, vehicle_id, parking_space_id, tariff_id, reservation_id, monthly_permit_id, entry_time, exit_time) VALUES (1, 40, 2, 1, NULL, 13, TIMESTAMP '2026-10-01 00:39:00', TIMESTAMP '2026-10-01 09:39:00');
 INSERT INTO PARKING_SESSION (parking_session_id, vehicle_id, parking_space_id, tariff_id, reservation_id, monthly_permit_id, entry_time, exit_time) VALUES (2, 43, 12, 7, NULL, 15, TIMESTAMP '2026-10-01 07:53:00', TIMESTAMP '2026-10-01 14:53:00');
 INSERT INTO PARKING_SESSION (parking_session_id, vehicle_id, parking_space_id, tariff_id, reservation_id, monthly_permit_id, entry_time, exit_time) VALUES (3, 63, 26, 15, NULL, NULL, TIMESTAMP '2026-10-01 11:56:00', TIMESTAMP '2026-10-01 14:21:00');
@@ -1965,6 +1966,7 @@ INSERT INTO PARKING_SESSION (parking_session_id, vehicle_id, parking_space_id, t
 INSERT INTO PARKING_SESSION (parking_session_id, vehicle_id, parking_space_id, tariff_id, reservation_id, monthly_permit_id, entry_time, exit_time) VALUES (1188, 49, 1, 1, NULL, NULL, TIMESTAMP '2026-12-18 12:50:00', NULL);
 INSERT INTO PARKING_SESSION (parking_session_id, vehicle_id, parking_space_id, tariff_id, reservation_id, monthly_permit_id, entry_time, exit_time) VALUES (1189, 34, 21, 13, NULL, NULL, TIMESTAMP '2026-12-18 14:13:00', NULL);
 INSERT INTO PARKING_SESSION (parking_session_id, vehicle_id, parking_space_id, tariff_id, reservation_id, monthly_permit_id, entry_time, exit_time) VALUES (1190, 39, 5, 3, NULL, NULL, TIMESTAMP '2026-12-18 15:30:00', NULL);
+ALTER TRIGGER trg_session_overlap ENABLE;
 
 -- CHARGING_SESSION (24 rows)
 INSERT INTO CHARGING_SESSION (charging_session_id, parking_session_id, device_id, start_time, end_time, energy_kwh, charging_cost) VALUES (1, 238, 29, TIMESTAMP '2026-10-24 15:39:00', TIMESTAMP '2026-10-24 18:24:00', 20.7, 72.45);

@@ -1024,11 +1024,17 @@ for n in order:
     out.append(f"\n-- {real} ({len(rows)} rows){' (before the sessions: booking, permit and fine payments)' if '#' in n else ''}\n")
     cols = [a["name"] for a in T[real]["attributes"]]
     types = {a["name"]: a["type"] for a in T[real]["attributes"]}
+    if real == "PARKING_SESSION":
+        # R25 says an open stay holds its space "until now".  The data is as of 18 Dec, so on a later day an open stay would clash with a booking of 19-21 Dec and the load would fail.
+        # The clock-free part of R25 (no two stays on one vehicle or space at the same time) is checked on the loaded data by check_data.py (P-01).
+        out.append("ALTER TRIGGER trg_session_overlap DISABLE;\n")
     for r in rows:
         missing = [c for c in r if c not in cols]
         assert not missing, (n, missing)
         cs = [c for c in cols if c in r]
         out.append(f"INSERT INTO {real} ({', '.join(cs)}) VALUES ({', '.join(lit(r[c], types[c]) for c in cs)});\n")
+    if real == "PARKING_SESSION":
+        out.append("ALTER TRIGGER trg_session_overlap ENABLE;\n")
 out.append("\nCOMMIT;\n\n-- Surrogate keys were inserted explicitly: move every identity column past the highest value so the GUI's next insert does not collide.\n")
 for e in M["entities"]:
     pk = [a for a in e["attributes"] if a["pk"]]
