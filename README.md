@@ -73,11 +73,11 @@ All documents are PDFs (the `.docx` sources sit next to them). Paths are relativ
 | R1 requirements | [`r1/Makany_SRS_v1.2.pdf`](DB_project_handoff/plms/r1/Makany_SRS_v1.2.pdf) | 18 |
 | R2 ERD (A3) | [`r2/Makany_ERD_A3.pdf`](DB_project_handoff/plms/r2/Makany_ERD_A3.pdf) | 12 |
 | R2 page-1 alternative (group map, A3) | [`r2/Makany_ERD_group_map_A3.pdf`](DB_project_handoff/plms/r2/Makany_ERD_group_map_A3.pdf) | 1 |
-| R3 mapping and normalization | [`r3/Makany_R3_mapping_normalization.pdf`](DB_project_handoff/plms/r3/Makany_R3_mapping_normalization.pdf) | 26 |
+| R3 mapping and normalization | [`r3/Makany_R3_mapping_normalization.pdf`](DB_project_handoff/plms/r3/Makany_R3_mapping_normalization.pdf) | 27 |
 | R3 mapping diagram (A3) | [`r3/Makany_mapping_A3.pdf`](DB_project_handoff/plms/r3/Makany_mapping_A3.pdf) | 12 |
 | R3 data dictionary | [`r3/Makany_R3_data_dictionary.pdf`](DB_project_handoff/plms/r3/Makany_R3_data_dictionary.pdf) | 30 |
 | R3 SQL coding and database-state screenshots | [`r3/Makany_R3_SQL_code.pdf`](DB_project_handoff/plms/r3/Makany_R3_SQL_code.pdf) | 59 |
-| R4 reports, algebra and screenshots | [`r4/Makany_R4_reports.pdf`](DB_project_handoff/plms/r4/Makany_R4_reports.pdf) | 32 |
+| R4 reports, algebra and screenshots | [`r4/Makany_R4_reports.pdf`](DB_project_handoff/plms/r4/Makany_R4_reports.pdf) | 30 |
 | Bonus report | [`bonus/Makany_Bonus_report.pdf`](DB_project_handoff/plms/bonus/Makany_Bonus_report.pdf) | 15 |
 
 [`PRINT_LIST.md`](DB_project_handoff/plms/PRINT_LIST.md) says exactly which files to print and which not to.
@@ -120,7 +120,7 @@ You do not need Oracle to review the documents. Open the PDFs on GitHub, or clon
 1. `CLAUDE.md` (two minutes): scope, status pointer and the rules of work.
 2. R1 SRS: what the system must do (functional requirements FR-01 to FR-71, business rules, roles).
 3. R2 ERD page 1 (overview), then the group pages (A to K) for the details.
-4. R3 mapping and normalization: how the ERD became 78 tables and why they are in 3NF.
+4. R3 mapping and normalization: how the ERD became 78 tables and why 76 of them are in 3NF (PAYMENT and PAYMENT_TRANSACTION are below 3NF on purpose, with the reason stated).
 5. R3 data dictionary: every table and column, with its type, constraint and source.
 6. R4 reports: for each report read the question, the SQL, the algebra and the output.
 7. Bonus report: roles, views, audit, the GUI and the kiosk.
@@ -323,7 +323,7 @@ Passing the gates does not replace a human review. The work rules are in [`revie
 
 The independent reviews found and fixed many issues. What is still Partly or Open is listed in [`review/OPEN_ITEMS.md`](review/OPEN_ITEMS.md), and the live status is in [`review/swarm/FIX_BATCH_STATUS.md`](review/swarm/FIX_BATCH_STATUS.md). The full review reports are kept by the author. The main open points and stated limits:
 
-- **R4 screenshots:** seven reports (1, 2, 3a, 11, 12, 13, 16) depend on today's date and are re-captured on the last day before printing.
+- **R4 screenshots:** five reports (3a, 11, 12, 13, 16) use today's date, so another day gives other rows; the document says so. All 18 were re-captured on 20 Dec.
 - **ERD page 1:** the overview page is dense (small text on A3). A group-map alternative exists; the choice depends on the instructor's rule.
 - **Concurrency:** R01, R04 and R25 lock; the count-based rules R10, R12, R13 and R24 do not, so two sessions committing at the same moment could both pass.
 - **Staff payments:** the cashier path is a generic table editor; only the kiosk calls the fee function, so a staff payment is not tied to the fee.

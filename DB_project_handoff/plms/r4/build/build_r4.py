@@ -2,7 +2,7 @@
 """Build R4: run every report on the live database, write r4/sql/R4_reports.sql and r4/Makany_R4_reports.docx (+ .pdf).
 The document uses the SQL Developer screenshots in r4/sqldeveloper/ (a plain result grid is drawn only where a screenshot is missing).
 Run:  .venv/bin/python r4/build/build_r4.py"""
-import datetime as dt, os, re, subprocess, sys, json, time
+import datetime as dt, os, re, subprocess, sys, json, time, textwrap
 from decimal import Decimal
 import oracledb
 from PIL import Image, ImageDraw, ImageFont
@@ -98,7 +98,8 @@ json.dump({k: {"rows": v["rows"], "secs": v["secs"]} for k, v in results.items()
 out = ["-- PLMS R4: the 16 DQL reports (Oracle). Run as PARKING after r3/sql/01-05. Each report is a SELECT; nothing is changed.\n",
        "-- Reports 3a and 3b are the daily and monthly halves of report 3. Generated from r4/build/reports_def.py.\n", "SET PAGESIZE 100 LINESIZE 220\n"]
 for rp in REPORTS:
-    out.append(f"\n-- ===== Report {rp['n']}: {rp['title']} =====\n-- {rp['purpose']}\n-- SQL features: {rp['features']}\n{rp['sql']};\n")
+    purpose = "\n".join("-- " + ln for ln in textwrap.wrap(rp["purpose"], 140))          # wrapped, so the whole comment fits in the SQL Developer window
+    out.append(f"\n-- ===== Report {rp['n']}: {rp['title']} =====\n{purpose}\n-- SQL features: {rp['features']}\n{rp['sql']};\n")
 open(os.path.join(R4, "sql", "R4_reports.sql"), "w", encoding="utf-8").write("".join(out))
 
 # ----------------------------------------------------------------- DOCX
@@ -319,8 +320,8 @@ table([["Report", "Title", "SQL features"]] + [[str(r_["n"]), r_["title"], r_["f
 doc.add_heading("How to read this document", 1)
 for t in ["The algebra of each report is written as numbered steps. A step gives a name to a result (the arrow ←). Under every formula there is a sentence in plain words, and a line for any computed column.",
           "Relational algebra has no sorting, so ORDER BY is not part of the algebra. It only arranges the output.",
-          ("The result of each report is a SQL Developer screenshot. Reports 1, 2, 3a, 11, 12, 13 and 16 depend on today's date or on the current data, so another day gives other rows." if all(os.path.exists(os.path.join(R4, "sqldeveloper", f"report_{r['n']}.png")) for r in REPORTS) else
-           "The result of each report is a screenshot of the query result in SQL Developer. Reports 1, 2, 3a, 11, 12, 13 and 16 depend on today's date or on the current data, so another day gives other rows."),
+          ("The result of each report is a SQL Developer screenshot. Reports 3a, 11, 12, 13 and 16 use today's date, so another day gives other rows." if all(os.path.exists(os.path.join(R4, "sqldeveloper", f"report_{r['n']}.png")) for r in REPORTS) else
+           "The result of each report is a screenshot of the query result in SQL Developer. Reports 3a, 11, 12, 13 and 16 use today's date, so another day gives other rows."),
           "Money is in each lot's own currency (EGP in Egypt, SAR in Saudi Arabia), except where a report says EGP.",
           "How we checked the algebra: one script redoes the algebra of the 18 queries by hand in Python, from the raw tables, and compares it with the rows the SQL returns. "
           "A second script checks that every natural join (*) joins only on the columns we mean."]:

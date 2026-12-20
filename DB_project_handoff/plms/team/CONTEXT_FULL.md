@@ -38,7 +38,7 @@ How to build and run the database: `H/plms/README_database.md`. Every number bel
 |---|---|---|
 | R1 SRS v1.2 | Fixed 19 Dec (rules R01-R27, FR-01 to FR-71). 18 pp. **Cover names, IDs, lab, leader, TA still blank** (`r1/build/config.json`, then `r1/build/make.sh`) | r1/Makany_SRS_v1.2.pdf/.docx |
 | R2 ERD | 12 A3 pages, Chen 1/N. Page 1 is dense: a group-map alternative is in r2/Makany_ERD_overview_options_A3.pdf (ask the TA, question 13 in review/report.md) | r2/Makany_ERD_A3.pdf, plms_erd.drawio |
-| Mapping + 3NF | 78 tables, 433 columns, 132 FKs, all in 3NF | r3/Makany_mapping_A3.pdf, r3/Makany_R3_mapping_normalization.pdf/.docx |
+| Mapping + 3NF | 78 tables, 433 columns, 132 FKs, 76 in 3NF (PAYMENT and PAYMENT_TRANSACTION below 3NF on purpose, stated in R3 6.3) | r3/Makany_mapping_A3.pdf, r3/Makany_R3_mapping_normalization.pdf/.docx |
 | R3 DDL + triggers + data | Built and tested in Oracle (Docker `plms-oracle`): 78 tables, 27 rules, ~8,900 sample rows (Egyptian and Saudi) | r3/sql/01..05, r3/build/ |
 | R3 SQL coding + DB-state screenshots | Printout of DDL, constraints, indexes, triggers, bonus scripts (58 pp) with 6 SQL Developer screenshots; built by r3/build/sql_listing.py (spec: 'SQL coding, screenshots from the database state') | r3/Makany_R3_SQL_code.pdf, r3/screens/ |
 | R3 data dictionary | Generated, equals the live database (30 pp) | r3/Makany_R3_data_dictionary.pdf/.docx |

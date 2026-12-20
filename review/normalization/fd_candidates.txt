@@ -1,0 +1,136 @@
+## ACCESS_CREDENTIAL: 23 rows, key access_credential_id, unique [['REPLACES_CREDENTIAL_ID'], ['SERIAL_NUMBER']]
+  TRANSITIVE? monthly_permit_id -> expiry_date   (4 repeated values of monthly_permit_id, 8 rows)
+## AMENITY: 5 rows (too few to test)
+## AUDIT_LOG: 8 rows, key audit_log_id
+## BLACKLIST: 3 rows (too few to test)
+## CAMERA: 12 rows, key device_id
+## CASH_COLLECTION: 28 rows, key cash_collection_id
+  TRANSITIVE? device_id -> employee_id   (4 repeated values of device_id, 28 rows)
+  TRANSITIVE? employee_id -> device_id   (4 repeated values of employee_id, 28 rows)
+## CASH_DRAWER_SESSION: 180 rows, key cash_drawer_session_id
+  TRANSITIVE? cashier_id -> gate_id   (8 repeated values of cashier_id, 180 rows)
+  TRANSITIVE? reconciled_by_id -> gate_id   (4 repeated values of reconciled_by_id, 176 rows)
+  TRANSITIVE? opened_at -> closed_at   (45 repeated values of opened_at, 180 rows)
+  TRANSITIVE? closed_at -> opened_at   (44 repeated values of closed_at, 176 rows)
+## CHARGING_SESSION: 24 rows, key charging_session_id
+## CITY: 3 rows (too few to test)
+## CORPORATE_ACCOUNT: 3 rows (too few to test)
+## CORPORATE_ALLOCATION: 3 rows (too few to test)
+## COUNTRY: 2 rows (too few to test)
+## COUPON: 2 rows (too few to test)
+## CURRENCY: 3 rows (too few to test)
+## CUSTOMER: 46 rows, key customer_id, unique [['EMAIL'], ['NATIONAL_ID']]
+## CUSTOMER_PHONE: 64 rows, key customer_id,phone_number
+## CUSTOMER_VEHICLE: 54 rows, key customer_vehicle_id, unique [['CUSTOMER_ID', 'START_DATE', 'VEHICLE_ID']]
+## DEVICE: 48 rows, key device_id, unique [['SERIAL_NUMBER']]
+  TRANSITIVE? device_kind -> manufacturer   (5 repeated values of device_kind, 48 rows)
+  TRANSITIVE? manufacturer -> device_kind   (5 repeated values of manufacturer, 48 rows)
+## DISCOUNT: 3 rows (too few to test)
+## DISTRICT: 4 rows (too few to test)
+## EMPLOYEE: 29 rows, key employee_id, unique [['EMAIL'], ['NATIONAL_ID']]
+  TRANSITIVE? supervisor_id -> parking_lot_id   (4 repeated values of supervisor_id, 20 rows)
+## EMPLOYEE_SHIFT: 216 rows, key employee_shift_id, unique [['EMPLOYEE_ID', 'SHIFT_DATE', 'SHIFT_ID']]
+  TRANSITIVE? employee_id -> shift_id   (12 repeated values of employee_id, 216 rows)
+## EVENT_ALLOCATION: 2 rows (too few to test)
+## EV_CHARGER: 4 rows (too few to test)
+## EXCHANGE_RATE: 24 rows, key exchange_rate_id, unique [['FROM_CURRENCY_ID', 'RATE_DATE', 'TO_CURRENCY_ID']]
+## GATE: 12 rows, key gate_id, unique [['GATE_NAME', 'PARKING_LOT_ID']]
+  TRANSITIVE? gate_name -> gate_direction   (3 repeated values of gate_name, 12 rows)
+  TRANSITIVE? gate_direction -> gate_name   (3 repeated values of gate_direction, 12 rows)
+## GATE_OVERRIDE: 7 rows (too few to test)
+## HOLIDAY: 3 rows (too few to test)
+## INCIDENT: 8 rows, key incident_id
+  TRANSITIVE? parking_lot_id -> employee_id   (3 repeated values of parking_lot_id, 7 rows)
+  TRANSITIVE? employee_id -> parking_lot_id   (3 repeated values of employee_id, 7 rows)
+## INCIDENT_PHOTO: 8 rows, key incident_id,photo_url
+## INCIDENT_TYPE: 4 rows (too few to test)
+## INVOICE: 14 rows, key invoice_id, unique [['INVOICE_NUMBER']]
+  TRANSITIVE? corporate_account_id -> customer_id   (3 repeated values of corporate_account_id, 9 rows)
+  TRANSITIVE? issue_date -> customer_id   (3 repeated values of issue_date, 9 rows)
+  TRANSITIVE? issue_date -> due_date   (3 repeated values of issue_date, 9 rows)
+## INVOICE_LINE: 45 rows, key invoice_id,line_no
+  TRANSITIVE? monthly_permit_id -> parking_session_id   (7 repeated values of monthly_permit_id, 21 rows)
+  TRANSITIVE? monthly_permit_id -> reservation_id   (7 repeated values of monthly_permit_id, 21 rows)
+  TRANSITIVE? monthly_permit_id -> corporate_allocation_id   (7 repeated values of monthly_permit_id, 21 rows)
+  TRANSITIVE? monthly_permit_id -> line_amount   (7 repeated values of monthly_permit_id, 21 rows)
+  TRANSITIVE? corporate_allocation_id -> parking_session_id   (3 repeated values of corporate_allocation_id, 9 rows)
+  TRANSITIVE? corporate_allocation_id -> reservation_id   (3 repeated values of corporate_allocation_id, 9 rows)
+  TRANSITIVE? corporate_allocation_id -> monthly_permit_id   (3 repeated values of corporate_allocation_id, 9 rows)
+  TRANSITIVE? corporate_allocation_id -> line_amount   (3 repeated values of corporate_allocation_id, 9 rows)
+  TRANSITIVE? line_amount -> corporate_allocation_id   (7 repeated values of line_amount, 34 rows)
+## LOST_TICKET_REPORT: 4 rows (too few to test)
+## LOT_AMENITY: 12 rows, key parking_lot_id,amenity_id
+## MAINTENANCE_LOG: 8 rows, key maintenance_log_id
+## MAINTENANCE_TASK: 9 rows, key maintenance_task_id
+## MERCHANT: 4 rows (too few to test)
+## MONTHLY_PERMIT: 19 rows, key monthly_permit_id
+  TRANSITIVE? corporate_account_id -> subscription_plan_id   (3 repeated values of corporate_account_id, 7 rows)
+  TRANSITIVE? corporate_account_id -> customer_id   (3 repeated values of corporate_account_id, 7 rows)
+  TRANSITIVE? corporate_account_id -> start_date   (3 repeated values of corporate_account_id, 7 rows)
+  TRANSITIVE? corporate_account_id -> end_date   (3 repeated values of corporate_account_id, 7 rows)
+  TRANSITIVE? corporate_account_id -> permit_status   (3 repeated values of corporate_account_id, 7 rows)
+  TRANSITIVE? end_date -> permit_status   (3 repeated values of end_date, 12 rows)
+## NOTIFICATION: 14 rows, key notification_id
+## OPERATING_HOURS: 28 rows, key parking_lot_id,weekday
+  TRANSITIVE? open_minute -> close_minute   (3 repeated values of open_minute, 28 rows)
+  TRANSITIVE? close_minute -> open_minute   (3 repeated values of close_minute, 28 rows)
+## OPERATOR_PHONE: 3 rows (too few to test)
+## PARKING_LEVEL: 8 rows, key parking_level_id, unique [['LEVEL_NUMBER', 'PARKING_LOT_ID']]
+## PARKING_LOT: 4 rows (too few to test)
+## PARKING_OPERATOR: 2 rows (too few to test)
+## PARKING_SESSION: 1190 rows, key parking_session_id, unique [['RESERVATION_ID']]
+  TRANSITIVE? parking_space_id -> tariff_id   (27 repeated values of parking_space_id, 1190 rows)
+  TRANSITIVE? monthly_permit_id -> reservation_id   (17 repeated values of monthly_permit_id, 356 rows)
+## PARKING_SPACE: 32 rows, key parking_space_id, unique [['PARKING_ZONE_ID', 'SPACE_NUMBER']]
+  TRANSITIVE? space_number -> space_type_id   (8 repeated values of space_number, 32 rows)
+## PARKING_ZONE: 16 rows, key parking_zone_id, unique [['PARKING_LEVEL_ID', 'ZONE_CODE']]
+  TRANSITIVE? zone_code -> zone_name   (4 repeated values of zone_code, 16 rows)
+  TRANSITIVE? zone_name -> zone_code   (4 repeated values of zone_name, 16 rows)
+## PAYMENT: 860 rows, key payment_id, unique [['VIOLATION_ID'], ['PARKING_SESSION_ID']]
+  TRANSITIVE? device_id -> reservation_id   (4 repeated values of device_id, 226 rows)
+  TRANSITIVE? device_id -> monthly_permit_id   (4 repeated values of device_id, 226 rows)
+  TRANSITIVE? device_id -> violation_id   (4 repeated values of device_id, 226 rows)
+  TRANSITIVE? device_id -> tax_id   (4 repeated values of device_id, 226 rows)
+  TRANSITIVE? device_id -> cash_drawer_session_id   (4 repeated values of device_id, 226 rows)
+## PAYMENT_KIOSK: 4 rows (too few to test)
+## PAYMENT_TRANSACTION: 907 rows, key payment_transaction_id, unique [['GATEWAY_REF']]
+## PEAK_PERIOD: 160 rows, key peak_period_id
+## PERMIT_VEHICLE: 22 rows, key permit_vehicle_id, unique [['ADDED_DATE', 'MONTHLY_PERMIT_ID', 'VEHICLE_ID']]
+  TRANSITIVE? monthly_permit_id -> added_date   (3 repeated values of monthly_permit_id, 6 rows)
+  TRANSITIVE? monthly_permit_id -> removed_date   (3 repeated values of monthly_permit_id, 6 rows)
+  TRANSITIVE? added_date -> removed_date   (4 repeated values of added_date, 14 rows)
+## PLATE_RECOGNITION_EVENT: 699 rows, key plate_recognition_event_id, unique [['PARKING_SESSION_ID']]
+  TRANSITIVE? device_id -> direction   (8 repeated values of device_id, 699 rows)
+## REFUND: 8 rows, key refund_id
+## RESERVATION: 18 rows, key reservation_id
+## SENSOR: 24 rows, key device_id, unique [['PARKING_SPACE_ID']]
+## SHIFT: 3 rows (too few to test)
+## SPACE_BLOCK: 3 rows (too few to test)
+## SPACE_OCCUPANCY_LOG: 2369 rows, key space_occupancy_log_id
+  TRANSITIVE? parking_space_id -> device_id   (27 repeated values of parking_space_id, 2368 rows)
+  TRANSITIVE? device_id -> parking_space_id   (19 repeated values of device_id, 1867 rows)
+## SPACE_TYPE: 4 rows (too few to test)
+## SPECIAL_EVENT: 2 rows (too few to test)
+## SUBSCRIPTION_PLAN: 8 rows, key subscription_plan_id, unique [['PARKING_LOT_ID', 'PLAN_NAME']]
+## TARIFF: 18 rows, key tariff_id, unique [['PARKING_ZONE_ID', 'VALID_FROM']]
+## TARIFF_RULE: 72 rows, key tariff_id,from_minute
+  PARTIAL?   from_minute -> to_minute   (4 repeated groups)
+## TAX: 3 rows (too few to test)
+## TICKET: 1190 rows, key ticket_id, unique [['TICKET_NUMBER'], ['PARKING_SESSION_ID']]
+## USER_ACCOUNT: 26 rows, key user_account_id, unique [['USERNAME'], ['CUSTOMER_ID'], ['EMPLOYEE_ID']]
+## VALET_REQUEST: 8 rows, key valet_request_id, unique [['PARKING_SESSION_ID']]
+## VALIDATION_VOUCHER: 18 rows, key validation_voucher_id, unique [['VOUCHER_CODE']]
+## VEHICLE: 70 rows, key vehicle_id, unique [['COUNTRY_ID', 'PLATE_NUMBER']]
+## VEHICLE_MODEL: 17 rows, key vehicle_model_id, unique [['MAKE', 'MODEL_NAME']]
+## VEHICLE_TYPE: 5 rows (too few to test)
+## VEHICLE_TYPE_RATE: 80 rows, key tariff_id,vehicle_type_id
+  PARTIAL?   vehicle_type_id -> multiplier   (5 repeated groups)
+## VIOLATION: 22 rows, key violation_id
+  TRANSITIVE? parking_lot_id -> employee_id   (4 repeated values of parking_lot_id, 22 rows)
+  TRANSITIVE? employee_id -> parking_lot_id   (4 repeated values of employee_id, 22 rows)
+  TRANSITIVE? fine_amount -> violation_type_id   (7 repeated values of fine_amount, 22 rows)
+## VIOLATION_PHOTO: 31 rows, key violation_id,photo_url
+## VIOLATION_TYPE: 5 rows (too few to test)
+## WAITLIST: 3 rows (too few to test)
+
+TOTAL candidates: partial 2, transitive 54

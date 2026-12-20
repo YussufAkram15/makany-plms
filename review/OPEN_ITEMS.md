@@ -53,7 +53,7 @@ Last updated 19 Dec 2026.
 
 | ID | Severity | Status | Finding | Note |
 |---|---|---|---|---|
-| E-01 | High | Partly | Re-running the SQL "as of" the TA day (22 Dec 10:45) gives different results from the printed images. **3a**: 55 rows become 40 (t | All 18 screenshots re-taken in SQL Developer on 19 Dec. Reports 1, 2, 3a, 11, 12, 13, 16 depend on the date: re-take on Mon 21 Dec (script exists, about 3 minutes). |
+| E-01 | High | Partly | Re-running the SQL "as of" the TA day (22 Dec 10:45) gives different results from the printed images. **3a**: 55 rows become 40 (t | All 18 screenshots re-taken in SQL Developer on 20 Dec. Only 3a, 11, 12, 13, 16 use the date (checked 20 Dec: 1 and 2 give the same rows as of 22 Dec); a retake cannot match a live run on the TA day, so R4 says that another day gives other rows. No retake planned. |
 
 ## Fees and payments (06_fee_payments)
 

@@ -3,7 +3,8 @@
 SET PAGESIZE 100 LINESIZE 220
 
 -- ===== Report 1: Current occupancy per lot and zone =====
--- For each lot and zone, how many spaces are in each status right now (available, occupied, reserved, blocked, out of service). The manager checks it at the start of a shift.
+-- For each lot and zone, how many spaces are in each status right now (available, occupied, reserved, blocked, out of service). The manager
+-- checks it at the start of a shift.
 -- SQL features: JOIN of 4 tables, GROUP BY, COUNT
 SELECT l.lot_name, z.zone_code, s.space_status, COUNT(*) AS spaces
 FROM parking_lot l
@@ -14,7 +15,8 @@ GROUP BY l.lot_name, z.zone_code, s.space_status
 ORDER BY l.lot_name, z.zone_code, s.space_status;
 
 -- ===== Report 2: Entries per hour of day per lot =====
--- For each lot, how many vehicles entered in each hour of the day (0 to 23), counting all sessions on record. The hours with the biggest counts are the busy hours of that lot.
+-- For each lot, how many vehicles entered in each hour of the day (0 to 23), counting all sessions on record. The hours with the biggest
+-- counts are the busy hours of that lot.
 -- SQL features: JOIN of 5 tables, GROUP BY, COUNT, TO_CHAR
 SELECT l.lot_name, TO_NUMBER(TO_CHAR(s.entry_time, 'HH24')) AS hour_of_day, COUNT(*) AS entries
 FROM parking_session s
@@ -56,7 +58,8 @@ HAVING SUM(p.base_amount - p.discount_value + p.tax_amount) > 1000
 ORDER BY l.lot_name, month;
 
 -- ===== Report 4: Revenue per country in EGP =====
--- Total amount paid for parking sessions in each country, in its own currency and converted to Egyptian pounds with the exchange rate of the month of each payment. Head office reports in one currency.
+-- Total amount paid for parking sessions in each country, in its own currency and converted to Egyptian pounds with the exchange rate of the
+-- month of each payment. Head office reports in one currency.
 -- SQL features: JOIN of 10 tables, LEFT JOIN on exchange rates, scalar subquery, SUM, GROUP BY
 SELECT co.country_name, cu.currency_code,
        SUM(p.base_amount - p.discount_value + p.tax_amount) AS revenue_local,
@@ -79,7 +82,8 @@ GROUP BY co.country_name, cu.currency_code
 ORDER BY revenue_egp DESC;
 
 -- ===== Report 5: Revenue by vehicle type and space type (Egypt, EGP) =====
--- How much parking sessions in Egyptian lots earn for each combination of vehicle type and space type, in EGP before tax. It helps to decide the vehicle and space multipliers.
+-- How much parking sessions in Egyptian lots earn for each combination of vehicle type and space type, in EGP before tax. It helps to decide
+-- the vehicle and space multipliers.
 -- SQL features: JOIN of 13 tables, SUM, COUNT, GROUP BY, WHERE
 SELECT vt.type_name AS vehicle_type, st.type_name AS space_type, COUNT(*) AS payments,
        SUM(p.base_amount - p.discount_value) AS revenue_egp
@@ -101,7 +105,8 @@ GROUP BY vt.type_name, st.type_name
 ORDER BY vt.type_name, st.type_name;
 
 -- ===== Report 6: Busiest lot(s) =====
--- The lot, or the lots in a tie, with the most parking sessions. Relational algebra has no ORDER BY or top-N, so the highest count is found with MAX.
+-- The lot, or the lots in a tie, with the most parking sessions. Relational algebra has no ORDER BY or top-N, so the highest count is found
+-- with MAX.
 -- SQL features: GROUP BY, COUNT, MAX in a subquery, JOIN
 WITH sessions_per_lot AS (
   SELECT lv.parking_lot_id, COUNT(*) AS sessions
@@ -116,7 +121,8 @@ JOIN parking_lot l ON l.parking_lot_id = x.parking_lot_id
 WHERE x.sessions = (SELECT MAX(sessions) FROM sessions_per_lot);
 
 -- ===== Report 7: Sessions longer than twice their lot's average =====
--- Closed sessions that lasted more than twice the average closed session of the same lot. They point to unusual stays, for example a lost ticket or an overstay.
+-- Closed sessions that lasted more than twice the average closed session of the same lot. They point to unusual stays, for example a lost
+-- ticket or an overstay.
 -- SQL features: Nested (correlated) subquery, AVG, JOIN
 WITH ses AS (
   SELECT s.parking_session_id, lv.parking_lot_id, s.entry_time, s.exit_time,
@@ -135,7 +141,8 @@ WHERE x.minutes > 2 * (SELECT AVG(y.minutes) FROM ses y WHERE y.parking_lot_id =
 ORDER BY x.minutes DESC;
 
 -- ===== Report 8: Customers with a permit and a reservation =====
--- Customers who have ever held a monthly permit (expired or cancelled ones count too) and have ever made a reservation (cancelled ones count too). They are good targets for a combined offer.
+-- Customers who have ever held a monthly permit (expired or cancelled ones count too) and have ever made a reservation (cancelled ones count
+-- too). They are good targets for a combined offer.
 -- SQL features: INTERSECT, IN, JOIN
 SELECT c.customer_id, c.first_name, c.last_name, c.email
 FROM customer c
@@ -161,7 +168,8 @@ WHERE v.vehicle_id IN (
 ORDER BY v.plate_number;
 
 -- ===== Report 9b: Vehicles that have parked in every lot of Egypt =====
--- Vehicles that parked in every lot of the country EG. A 'for all' question, which is relational division. It could be used for a loyalty offer in Egypt.
+-- Vehicles that parked in every lot of the country EG. A 'for all' question, which is relational division. It could be used for a loyalty
+-- offer in Egypt.
 -- SQL features: Relational division (NOT EXISTS ... NOT EXISTS), JOIN of 4 tables
 SELECT v.vehicle_id, v.plate_number
 FROM vehicle v
@@ -182,7 +190,8 @@ WHERE NOT EXISTS (
 ORDER BY v.plate_number;
 
 -- ===== Report 10: Contact list of customers and employees =====
--- One list of everyone the company may need to contact: customers with a valid-looking e-mail (and a phone number if they have one) and employees. Each row has a name, a kind, an e-mail and a phone.
+-- One list of everyone the company may need to contact: customers with a valid-looking e-mail (and a phone number if they have one) and
+-- employees. Each row has a name, a kind, an e-mail and a phone.
 -- SQL features: UNION, LIKE, LEFT JOIN
 SELECT c.first_name || ' ' || c.last_name AS full_name, 'Customer' AS kind,
        c.email, cp.phone_number AS phone
@@ -195,7 +204,8 @@ FROM employee e
 ORDER BY 1;
 
 -- ===== Report 11: Reservation no-show rate =====
--- For each lot: how many reservations were made, cancelled, used and missed (no-show), and the no-show rate among the reservations that were not cancelled and have already ended. Lots without reservations still appear.
+-- For each lot: how many reservations were made, cancelled, used and missed (no-show), and the no-show rate among the reservations that were
+-- not cancelled and have already ended. Lots without reservations still appear.
 -- SQL features: LEFT (outer) JOIN, CASE, GROUP BY, SUM, COUNT, inline view
 SELECT t.lot_name, t.reservations, t.cancelled, t.used, t.no_show,
        ROUND(100 * t.no_show / NULLIF(t.ended, 0), 1) AS no_show_pct
@@ -218,7 +228,8 @@ FROM (SELECT l.lot_name,
 ORDER BY t.lot_name;
 
 -- ===== Report 12: Permits expiring in 30 days =====
--- Active or suspended monthly permits that end within the next 30 days, with the holder (a customer or a company), the lot and the plan. The office uses it to offer renewals.
+-- Active or suspended monthly permits that end within the next 30 days, with the holder (a customer or a company), the lot and the plan. The
+-- office uses it to offer renewals.
 -- SQL features: Date conditions (BETWEEN), IN, LEFT JOINs, COALESCE
 SELECT mp.monthly_permit_id,
        COALESCE(c.first_name || ' ' || c.last_name, ca.company_name) AS holder,
@@ -234,7 +245,8 @@ WHERE mp.permit_status IN ('ACTIVE', 'SUSPENDED')
 ORDER BY mp.end_date;
 
 -- ===== Report 13: Unpaid violations =====
--- Violations with no payment recorded yet, with the vehicle, the lot and the number of days since they were issued. The enforcement officer uses it to follow up on fines.
+-- Violations with no payment recorded yet, with the vehicle, the lot and the number of days since they were issued. The enforcement officer
+-- uses it to follow up on fines.
 -- SQL features: NOT EXISTS, JOIN of 5 tables
 SELECT v.violation_id, vt.type_name AS violation, ve.plate_number, l.lot_name,
        v.issued_at, v.fine_amount,
@@ -247,7 +259,8 @@ WHERE NOT EXISTS (SELECT 1 FROM payment p WHERE p.violation_id = v.violation_id)
 ORDER BY v.issued_at;
 
 -- ===== Report 14: Cashier drawer variance =====
--- For each closed cash drawer session whose count is off: the money counted at closing against the expected balance (opening balance + cash payments − cash refunds, BR-18). The finance officer investigates the differences.
+-- For each closed cash drawer session whose count is off: the money counted at closing against the expected balance (opening balance + cash
+-- payments − cash refunds, BR-18). The finance officer investigates the differences.
 -- SQL features: JOINs, two derived tables (subqueries in FROM), inline view, SUM, outer join
 SELECT x.cash_drawer_session_id, x.cashier, x.lot_name, x.counted_balance, x.expected,
        x.counted_balance - x.expected AS variance
@@ -271,7 +284,8 @@ WHERE x.counted_balance <> x.expected
 ORDER BY ABS(x.counted_balance - x.expected) DESC, x.cash_drawer_session_id;
 
 -- ===== Report 15: Refunds by lot and payment method =====
--- For each lot and payment method (cash, card, wallet): how many session payments, the amount paid, how many were refunded, the amount refunded and the refund percentage. Each lot has one currency, so EGP and SAR are never added together.
+-- For each lot and payment method (cash, card, wallet): how many session payments, the amount paid, how many were refunded, the amount
+-- refunded and the refund percentage. Each lot has one currency, so EGP and SAR are never added together.
 -- SQL features: JOIN of 6 tables, LEFT JOIN to a derived table, GROUP BY, SUM, ratio
 SELECT l.lot_name, p.payment_method, COUNT(*) AS payments,
        SUM(p.base_amount - p.discount_value + p.tax_amount) AS paid,
@@ -290,7 +304,8 @@ GROUP BY l.lot_name, p.payment_method
 ORDER BY l.lot_name, p.payment_method;
 
 -- ===== Report 16: Under-used lots and suggested price cut =====
--- Lots whose average occupancy over the last 30 days (from the sessions that ended in that time) is below 40%, with their current first-hour price and the same price lowered by 10% as a suggestion. No price is changed.
+-- Lots whose average occupancy over the last 30 days (from the sessions that ended in that time) is below 40%, with their current first-hour
+-- price and the same price lowered by 10% as a suggestion. No price is changed.
 -- SQL features: WITH step, LEFT JOIN, COUNT(DISTINCT), aggregate with arithmetic, JOIN of 4 and 6 tables
 WITH lot_use AS (                       -- how busy each lot was in the last 30 days
   SELECT lv.parking_lot_id,
