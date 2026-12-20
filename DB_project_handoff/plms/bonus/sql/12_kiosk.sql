@@ -22,7 +22,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
 
   -- the open session of a plate (spaces and case ignored); single-pass lookup using IX_VEHICLE_PLATE_NORM + IX_SESSION_OPEN_VEH
   FUNCTION open_session (p_plate VARCHAR2, p_lock BOOLEAN DEFAULT FALSE) RETURN NUMBER IS
-    n NUMBER; v_id NUMBER; v_key VARCHAR2(4000) := REPLACE(UPPER(TRIM(p_plate)), ' ', '');
+    n NUMBER; v_id NUMBER; v_key VARCHAR2(4000) := REPLACE(UPPER(TRIM(p_plate)), ' ', ''); v_last NUMBER; v_last_exit TIMESTAMP;
   BEGIN
     IF v_key IS NULL OR LENGTH(v_key) < 3 THEN RAISE_APPLICATION_ERROR(-20130, 'Please enter the plate number.'); END IF;
     IF LENGTH(v_key) > 15 THEN RAISE_APPLICATION_ERROR(-20130, 'This plate number is too long. Please check it.'); END IF;
@@ -42,9 +42,12 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
     EXCEPTION
       WHEN NO_DATA_FOUND THEN
         -- a car of this plate that left a moment ago (paid at another machine, or this driver pressed twice): say so, in the time of its lot
-        SELECT COUNT(*) INTO n FROM vehicle v JOIN parking_session s ON s.vehicle_id = v.vehicle_id
-         WHERE REPLACE(UPPER(v.plate_number), ' ', '') = v_key AND s.exit_time >= fn_session_now(s.parking_session_id) - INTERVAL '10' MINUTE AND ROWNUM = 1;
-        IF n > 0 THEN RAISE_APPLICATION_ERROR(-20130, 'This car has just been paid or has left. Please check the plate.'); END IF;
+        BEGIN                                    -- the latest stay of this plate that ended; its lot clock is read once, not once per row
+          SELECT s.parking_session_id, s.exit_time INTO v_last, v_last_exit FROM vehicle v JOIN parking_session s ON s.vehicle_id = v.vehicle_id
+           WHERE REPLACE(UPPER(v.plate_number), ' ', '') = v_key AND s.exit_time IS NOT NULL ORDER BY s.exit_time DESC FETCH FIRST 1 ROWS ONLY;
+          IF v_last_exit >= fn_session_now(v_last) - INTERVAL '10' MINUTE THEN RAISE_APPLICATION_ERROR(-20130, 'This car has just been paid or has left. Please check the plate.'); END IF;
+        EXCEPTION WHEN NO_DATA_FOUND THEN NULL;
+        END;
         RAISE_APPLICATION_ERROR(-20130, 'No car with this plate is parked here. Check the plate, or ask the cashier.');
       WHEN TOO_MANY_ROWS THEN RAISE_APPLICATION_ERROR(-20130, 'More than one car matches this plate. Please ask the cashier.');
       WHEN e_busy THEN RAISE_APPLICATION_ERROR(-20130, 'This car is being handled at the cashier right now. Please try again in a moment.');

@@ -131,9 +131,9 @@ out.append("-- Indexes on foreign-key columns that no primary key or UNIQUE cons
 nix = 0
 for e in m["entities"]:
     lead = {pk_cols(e)[0]} | {u[0] for u in e["unique"]} | {a["name"] for a in e["attributes"] if a["unique"]}
-    lead |= {cols.split(",")[0].strip() for _n, tb, cols, _w in OPT_INDEXES if tb == e["name"]}      # a composite index that starts with the column already serves the foreign key
+    lead |= {cols.split(",")[0].strip().lower() for _n, tb, cols, _w in OPT_INDEXES if tb == e["name"]}      # a composite index that starts with the column already serves the foreign key
     for a in e["attributes"]:
-        if a["fk"] and a["name"] not in lead:
+        if a["fk"] and a["name"].lower() not in {x.lower() for x in lead}:
             out.append(f"CREATE INDEX {name('IX', e['name'], a['name'])} ON {e['name']} ({a['name']});\n")
             nix += 1
 

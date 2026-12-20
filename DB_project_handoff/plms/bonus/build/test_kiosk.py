@@ -88,11 +88,13 @@ try:
     refused("paying again for the same plate is refused (no open session)", lambda: pay(plate, kiosk, "CARD", total), "20130")
     try:
         pay(plate, kiosk, "CARD", total)
+        check("a car that has just left or paid gets that message, not 'no car here'", False, "accepted")
     except oracledb.DatabaseError as e:
         check("a car that has just left or paid gets that message, not 'no car here'", "just been paid or has left" in str(e), str(e).split("\n")[0][:90])
     refused("a plate that never parked here still gets 'no car with this plate'", lambda: quote("ZZZ 0000"), "20130")
     try:
         quote("ZZZ 0000")
+        check("... with the plain no-car message", False, "accepted")
     except oracledb.DatabaseError as e:
         check("... with the plain no-car message", "No car with this plate" in str(e))
     # a stay that owes nothing (a permit) just leaves, and no payment is written
@@ -139,14 +141,18 @@ try:
                 outcome[name] = "paid"
             except oracledb.DatabaseError as e:
                 outcome[name] = str(e).split("\n")[0][:100]
+            except Exception as e:                      # a thread must always leave a result, or the check below fails
+                outcome[name] = "crashed: " + repr(e)[:80]
 
         ths = [threading.Thread(target=racer, args=("kiosk A", K)), threading.Thread(target=racer, args=("kiosk B", K2))]
         [x.start() for x in ths]
         [x.join() for x in ths]
         K2.close()
         n_pay = val("SELECT COUNT(*) FROM payment WHERE parking_session_id = :s", s=race_sid)
-        check("two kiosks paying for one plate at the same moment: exactly one payment is written", n_pay == 1 and sorted(outcome.values())[-1] == "paid", f"{n_pay} payment(s); {outcome}")
-        check("... and the other kiosk gets a plain message, not a raw Oracle error", all(v == "paid" or "ORA-2013" in v for v in outcome.values()), str(outcome))
+        check("two kiosks paying for one plate at the same moment: exactly one payment is written, one kiosk is told it paid", n_pay == 1 and len(outcome) == 2 and list(outcome.values()).count("paid") == 1, f"{n_pay} payment(s); {outcome}")
+        check("... and the other kiosk gets a plain message (ORA-20130), not a raw Oracle error", len(outcome) == 2 and all(v == "paid" or "ORA-20130" in v for v in outcome.values()), str(outcome))
+    else:
+        check("two kiosks paying for one plate at the same moment (needs a second open walk-in stay that owes a fee)", False, "no such stay in the data")
     # a stay that the cashier already took payment for is not charged again (the cashier writes the payment, the driver then types the plate)
     o2 = pc.execute("SELECT s.parking_session_id, v.plate_number FROM parking_session s JOIN vehicle v ON v.vehicle_id=s.vehicle_id WHERE s.exit_time IS NULL AND s.parking_session_id <> :a AND s.monthly_permit_id IS NULL AND s.reservation_id IS NULL AND fn_exit_fee(s.parking_session_id) > 0 FETCH FIRST 1 ROWS ONLY", a=sid).fetchone()
     cashier_session = o2[0]
