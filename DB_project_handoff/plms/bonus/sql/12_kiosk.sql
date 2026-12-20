@@ -1,6 +1,8 @@
 -- PLMS 12_kiosk.sql (bonus): the pay-on-foot kiosk.  Run as PARKING after 11_exit_fee.sql and 08_roles.sql (rebuild.sh does it before 09).
 -- A driver at the kiosk types the plate and pays; nobody signs in.  The kiosk connects as DEMO_KIOSK, an Oracle user with NO table privilege at all:
--- it may only call PKG_KIOSK (which runs with the rights of its owner and does exactly one job) and read V_KIOSKS (which kiosks exist).
+-- it may only call PKG_KIOSK (which runs with the rights of its owner) and read V_KIOSKS (which kiosks exist).
+-- PKG_KIOSK does two jobs for a driver: pay for a stay (QUOTE, PAY, by plate) and the QR pass flow (REGISTER_DRIVER, QR_ENTER, QR_QUOTE: register, enter and see the fee by QR code).
+-- Every stay, also one that entered by QR, is priced by FN_EXIT_FEE; REGISTER_DRIVER never takes over a plate that is already in VEHICLE.
 -- Times are the local time of the lot of the car (FN_SESSION_NOW: the time zone of the lot's city), never the time zone of the caller's session.
 -- QUOTE shows the stay and the fee.  PAY recomputes the fee at that moment, refuses if it went up since the quote, records the payment and the approved
 -- transaction against the kiosk, and sets the exit time.  A stay that owes nothing (a permit, a reservation used inside its window) just leaves.
@@ -110,10 +112,10 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
 
   PROCEDURE price (p_session NUMBER, p_now TIMESTAMP, p_lot OUT VARCHAR2, p_entry OUT TIMESTAMP, p_currency OUT VARCHAR2, p_fee OUT NUMBER,
                    p_tax_id OUT NUMBER, p_tax_name OUT VARCHAR2, p_tax_rate OUT NUMBER, p_tax OUT NUMBER, p_total OUT NUMBER) IS
-    v_country NUMBER; v_is_qr NUMBER; v_perm NUMBER; v_mins NUMBER;
+    v_country NUMBER;
   BEGIN
-    SELECT l.lot_name, s.entry_time, cu.currency_code, co.country_id, s.monthly_permit_id
-      INTO p_lot, p_entry, p_currency, v_country, v_perm
+    SELECT l.lot_name, s.entry_time, cu.currency_code, co.country_id
+      INTO p_lot, p_entry, p_currency, v_country
       FROM parking_session s
       JOIN parking_space sp ON sp.parking_space_id = s.parking_space_id
       JOIN parking_zone z   ON z.parking_zone_id   = sp.parking_zone_id
@@ -124,18 +126,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
       JOIN country co       ON co.country_id       = ci.country_id
       JOIN currency cu      ON cu.currency_id      = co.currency_id
      WHERE s.parking_session_id = p_session;
-    SELECT COUNT(*) INTO v_is_qr FROM ticket WHERE parking_session_id = p_session AND ticket_number LIKE 'QR-%' AND ROWNUM = 1;
-    IF v_is_qr > 0 THEN
-      IF v_perm IS NOT NULL THEN
-        p_fee := 0;
-      ELSE
-        -- QR self-service rate: 10,000 EGP per hour, calculated by minutes stayed (minimum 1 minute)
-        v_mins := GREATEST(1, CEIL((CAST(p_now AS DATE) - CAST(p_entry AS DATE)) * 1440));
-        p_fee := ROUND(v_mins * (10000 / 60), 2);
-      END IF;
-    ELSE
-      p_fee := fn_exit_fee(p_session, p_now);
-    END IF;
+    -- every stay, also one that entered by QR, is priced by the same function (tariff of the zone, vehicle and space rates, holidays, peak, permit and booking rules)
+    p_fee := fn_exit_fee(p_session, p_now);
     BEGIN
       SELECT tax_id, tax_name, tax_rate INTO p_tax_id, p_tax_name, p_tax_rate FROM tax
        WHERE country_id = v_country AND valid_from <= TRUNC(CAST(p_now AS DATE)) AND (valid_to IS NULL OR valid_to >= TRUNC(CAST(p_now AS DATE)))
@@ -239,20 +231,15 @@ CREATE OR REPLACE PACKAGE BODY pkg_kiosk AS
       END IF;
     END IF;
 
-    BEGIN
-      SELECT vehicle_id INTO p_vehicle_id FROM vehicle
-       WHERE REPLACE(UPPER(plate_number), ' ', '') = REPLACE(p_plate_norm, ' ', '')
-       FETCH FIRST 1 ROWS ONLY;
-      SELECT COUNT(*) INTO n FROM customer_vehicle WHERE vehicle_id = p_vehicle_id AND end_date IS NULL;
-      IF n > 0 THEN
-        RAISE_APPLICATION_ERROR(-20134, 'This vehicle plate is already registered to another driver.');
-      END IF;
-    EXCEPTION WHEN NO_DATA_FOUND THEN
-      SELECT vehicle_model_id INTO v_model FROM vehicle_model ORDER BY vehicle_model_id FETCH FIRST 1 ROWS ONLY;
-      INSERT INTO vehicle (vehicle_model_id, country_id, plate_number, color)
-      VALUES (v_model, v_country, p_plate_norm, v_col)
-      RETURNING vehicle_id INTO p_vehicle_id;
-    END;
+    -- a plate that is already in VEHICLE is never handed to a new customer (it may belong to a car that parks here, with or without a registered owner)
+    SELECT COUNT(*) INTO n FROM vehicle WHERE REPLACE(UPPER(plate_number), ' ', '') = REPLACE(p_plate_norm, ' ', '') AND ROWNUM = 1;
+    IF n > 0 THEN
+      RAISE_APPLICATION_ERROR(-20134, 'This plate is already in the system. Please ask the cashier to link it to your account.');
+    END IF;
+    SELECT vehicle_model_id INTO v_model FROM vehicle_model ORDER BY vehicle_model_id FETCH FIRST 1 ROWS ONLY;
+    INSERT INTO vehicle (vehicle_model_id, country_id, plate_number, color)
+    VALUES (v_model, v_country, p_plate_norm, v_col)
+    RETURNING vehicle_id INTO p_vehicle_id;
 
     INSERT INTO customer (first_name, last_name, national_id, email, registered_at)
     VALUES (v_fn, v_ln, v_nid, v_em, TRUNC(CAST(v_now AS DATE)))

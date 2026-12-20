@@ -58,7 +58,7 @@ Everything in the database is built by numbered, re-runnable SQL scripts. The do
 | Audited tables | **30** |
 | R4 reports | **16 reports plus 9b (division)**, 18 variants |
 | Sample rows | about **8,900** |
-| Automated checks ("gates") | **12**, run with one command |
+| Automated checks ("gates") | **13**, run with one command |
 
 The numbers above come from the live database and are re-checked by the gates.
 
@@ -299,7 +299,7 @@ r1/build/content.js + config.json ──► r1/build/make.sh ──► SRS
 
 ## 9. Quality gates
 
-`run_all_gates.sh` runs twelve checks and prints one line each.
+`run_all_gates.sh` runs thirteen checks and prints one line each.
 
 | Gate | What it proves |
 |---|---|
@@ -315,6 +315,7 @@ r1/build/content.js + config.json ──► r1/build/make.sh ──► SRS
 | `test_kiosk.py` | 38 checks of the kiosk package, including two kiosks paying for one plate at the same moment |
 | `test_lot_map.py` | 22 checks of the live lot map: one row per space, colours equal `fn_space_status`, each role sees only its own rows, the map is read only |
 | `test_optimizer.py` | 57 checks of query optimization (Elmasri chapters 18 and 19): optimizer statistics and indexes, the access path or join algorithm each `EXPLAIN PLAN` case must show, same rows with and without a hint, the optimizer chooses the cheaper plan, selectivity estimates near the real counts, external sort cost |
+| `test_qr_flow.py --live` | 17 checks of the QR pass: pass image generated and read back, entry and a second entry refused, every QR stay priced by `FN_EXIT_FEE` (also in a Saudi lot, in SAR), an existing plate refused, payment; needs `qrcode` and `opencv-python` from `requirements.txt` |
 
 Passing the gates does not replace a human review. The work rules are in [`review/WORKFLOW.md`](review/WORKFLOW.md): a phase is not called done without machine checks, negative tests and an independent review, and the only status words are Fixed, Partly, Open and Not checked.
 

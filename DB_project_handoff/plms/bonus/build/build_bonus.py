@@ -231,6 +231,19 @@ for l in outk.splitlines():
         rowsk.append([m.group(1), m.group(2)])
 table(rowsk, [14, 166], size=7.5)
 doc.add_paragraph([l for l in outk.splitlines() if "checks," in l][-1] if "checks," in outk else "")
+doc.add_heading("QR pass (extra)", 3)
+doc.add_paragraph("A driver can also register at the kiosk (PKG_KIOSK.REGISTER_DRIVER: customer, vehicle and a QR code of the form MAKANY-QR|customer number|plate), receive the QR pass image by e-mail (plms_qr.py, sender settings in .env), "
+                  "enter by scanning it (QR_ENTER opens the parking session and its ticket, in a free space with a valid tariff, or in the space of a paid booking) and leave by scanning it again (QR_QUOTE, then the normal PAY). "
+                  "Every QR stay is priced by FN_EXIT_FEE like any other stay, so the fee, the tax and the currency of the lot's country follow the tariff tables. REGISTER_DRIVER refuses a plate that is already in VEHICLE. "
+                  "The live checks of bonus/build/test_qr_flow.py (the QR pass is generated and read back, entry, a second entry refused, the fee, a Saudi lot in SAR, an existing plate refused, payment) remove their rows afterwards.")
+outq = subprocess.run([PY, os.path.join(HERE, "test_qr_flow.py"), "--live"], capture_output=True, text=True).stdout
+rowsq = [["Result", "QR check"]]
+for l in outq.splitlines():
+    m = re.match(r"^(PASS|FAIL)\s+(.*?)(\s{2,}\(|$)", l)
+    if m:
+        rowsq.append([m.group(1), m.group(2)])
+table(rowsq, [14, 166], size=7.5)
+doc.add_paragraph([l for l in outq.splitlines() if "QR flow checks" in l][-1] if "QR flow checks" in outq else "")
 doc.add_heading("What was tested", 3)
 out2 = subprocess.run([PY, os.path.join(HERE, "test_gui_db.py")], capture_output=True, text=True).stdout
 rows = [["Result", "GUI data-layer check"]]
@@ -255,7 +268,7 @@ doc.add_heading("9. Enhancements", 1)
 for t in ["Secure application identity: the signed-in person is set only by PKG_PLMS.LOGIN, so secured views and the audit cannot be forged.", "Lot-scoped updatable views for managers, with WITH CHECK OPTION.",
           "Audit trail on 30 price, money and account tables (section 5).", "A scheduled job that keeps the cached space status right as time passes (JOB_REFRESH_SPACE_STATUS).",
           "Customer self-service screens that show only the customer's own rows, enforced in the database.", "Report views and synonyms for the common reports, and 14 views for the derived attributes.",
-          "The exit fee as a PL/SQL function, checked against all stored session payments.", "A pay-on-foot kiosk screen with its own locked-down Oracle user (section 6).", "Makany branding: logo, colors and a styled desktop GUI.", "A live lot map tab (views V_LOT_MAP and V_MGR_LOT_MAP, script 13_lot_map.sql): every space as a coloured tile (free, occupied, reserved, blocked, out of service) read from FN_SPACE_STATUS, the same function the triggers use; read only, refreshed every 30 seconds; the manager sees only the own lot (section 5 and screenshots 10).", "Re-runnable gates: check_db.py, check_data.py, test_rules.py (51 tests), test_roles.py, test_gui_db.py, test_kiosk.py, test_lot_map.py, test_fee.py, verify_ra.py, test_optimizer.py (query optimization, section 10).", "Query optimization: optimizer statistics, 12 extra indexes, views without per-row subqueries and a gate of EXPLAIN PLAN cases for Elmasri chapters 18 and 19 (section 10)."]:
+          "The exit fee as a PL/SQL function, checked against all stored session payments.", "A pay-on-foot kiosk screen with its own locked-down Oracle user (section 6).", "Makany branding: logo, colors and a styled desktop GUI.", "A live lot map tab (views V_LOT_MAP and V_MGR_LOT_MAP, script 13_lot_map.sql): every space as a coloured tile (free, occupied, reserved, blocked, out of service) read from FN_SPACE_STATUS, the same function the triggers use; read only, refreshed every 30 seconds; the manager sees only the own lot (section 5 and screenshots 10).", "Re-runnable gates: check_db.py, check_data.py, test_rules.py (51 tests), test_roles.py, test_gui_db.py, test_kiosk.py, test_lot_map.py, test_fee.py, verify_ra.py, test_optimizer.py (query optimization, section 10), test_qr_flow.py (QR pass).", "Query optimization: optimizer statistics, 12 extra indexes, views without per-row subqueries and a gate of EXPLAIN PLAN cases for Elmasri chapters 18 and 19 (section 10)."]:
     doc.add_paragraph(t, style="List Bullet")
 doc.add_heading("10. Query optimization (self-study, Elmasri chapters 18 and 19)", 1)
 doc.add_paragraph("Query optimization means that Oracle returns the same rows by a cheaper way. The project shows it in the code, not only in text: 14_optimizer_stats.sql gathers the optimizer statistics (DBMS_STATS, with histograms) for all tables and indexes; "

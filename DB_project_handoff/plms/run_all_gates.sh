@@ -19,5 +19,6 @@ run $P/bonus/build/test_gui_db.py      || bad=$((bad+1))
 run $P/bonus/build/test_kiosk.py       || bad=$((bad+1))
 run $P/bonus/build/test_lot_map.py     || bad=$((bad+1))
 run $P/bonus/build/test_optimizer.py   || bad=$((bad+1))
+run $P/bonus/build/test_qr_flow.py --live || bad=$((bad+1))
 echo; [ $bad -eq 0 ] && echo "ALL GATES PASSED" || echo "$bad gate(s) FAILED"
 exit $bad

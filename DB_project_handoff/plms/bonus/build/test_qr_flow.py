@@ -89,12 +89,54 @@ def run_live_checks():
         except oracledb.DatabaseError as e:
             check("live duplicate QR_ENTER refused (ORA-20136)", "ORA-20136" in str(e))
 
+        # a stay of a few seconds owes nothing; move the entry back 3 hours so the fee is a real amount
+        pc.execute("UPDATE parking_session SET entry_time = fn_session_now(:s) - INTERVAL '3' HOUR WHERE parking_session_id = :s", s=sid)
+        P.commit()
         q = K.qr_quote(qr, kiosk_id)
         check("live QR_QUOTE resolves open stay and computes total", q["plate"] == test_plate and q["total"] is not None, f"total={q['total']}")
+        exp = float(pc.execute("SELECT fn_exit_fee(:s, fn_session_now(:s)) FROM dual", s=sid).fetchone()[0])
+        check("live QR stay is priced by FN_EXIT_FEE, the same fee as any other stay (no special QR rate)", abs(float(q["fee"]) - exp) < 0.011, f"{q['fee']} vs {exp}")
+        check("live QR fee for 3 hours is a real tariff amount: above 0 and nowhere near 10,000 per hour", 0 < float(q["fee"]) < 1000, f"{q['fee']} {q['currency']}")
 
         pid, total = K.kiosk_pay(q["plate"], kiosk_id, "CARD", q["total"])
         ex = pc.execute("SELECT exit_time FROM parking_session WHERE parking_session_id = :s", s=sid).fetchone()[0]
         check("live PAY closes QR session and opens exit barrier", ex is not None, f"pid={pid} total={total}")
+
+        # an existing plate is never handed to a new customer
+        existing = pc.execute("""SELECT plate_number FROM vehicle v WHERE NOT EXISTS (SELECT 1 FROM customer_vehicle cv WHERE cv.vehicle_id = v.vehicle_id AND cv.end_date IS NULL)
+                                 ORDER BY vehicle_id FETCH FIRST 1 ROWS ONLY""").fetchone()[0]        # a car with NO active owner: the case that used to be handed to the new customer
+        n_before = pc.execute("SELECT COUNT(*) FROM customer").fetchone()[0]
+        try:
+            K.register_driver("Other", "Person", "qr.selftest2.makany@example.com", None, existing.lower().replace(" ", ""), "Red", kiosk_id)
+            check("live REGISTER_DRIVER refuses a plate that is already in VEHICLE", False, "accepted")
+        except oracledb.DatabaseError as e:
+            check("live REGISTER_DRIVER refuses a plate that is already in VEHICLE (ORA-20134)", "ORA-20134" in str(e), str(e).split("\n")[0][:80])
+        check("... and no customer was created by the refused registration", pc.execute("SELECT COUNT(*) FROM customer").fetchone()[0] == n_before)
+
+        # a Saudi lot: the QR stay is in SAR and still follows the tariff
+        sa = pc.execute("""SELECT d.device_id FROM payment_kiosk k JOIN device d ON d.device_id = k.device_id AND d.device_status = 'ACTIVE'
+                           WHERE fn_country_of_lot(d.parking_lot_id) = (SELECT country_id FROM country WHERE iso_code = 'SA') FETCH FIRST 1 ROWS ONLY""").fetchone()
+        if sa:
+            reg2 = K.register_driver("Test", "Saudi", "qr.selftest3.makany@example.com", None, "QRT 9982", "Blue", sa[0])
+            cid2, vid2 = reg2["customer_id"], reg2["vehicle_id"]
+            sid2 = None
+            try:
+                sid2 = int(K.qr_enter(reg2["qr_code"], sa[0])["session_id"])
+                pc.execute("UPDATE parking_session SET entry_time = fn_session_now(:s) - INTERVAL '3' HOUR WHERE parking_session_id = :s", s=sid2)
+                P.commit()
+                q2 = K.qr_quote(reg2["qr_code"], sa[0])
+                exp2 = float(pc.execute("SELECT fn_exit_fee(:s, fn_session_now(:s)) FROM dual", s=sid2).fetchone()[0])
+                check("live QR stay in a Saudi lot is quoted in SAR with the tariff fee", q2["currency"] == "SAR" and float(q2["fee"]) > 0 and abs(float(q2["fee"]) - exp2) < 0.011, f"{q2['fee']} {q2['currency']} vs {exp2}")
+            finally:
+                if sid2:
+                    pc.execute("DELETE FROM ticket WHERE parking_session_id = :s", s=sid2)
+                    pc.execute("DELETE FROM parking_session WHERE parking_session_id = :s", s=sid2)
+                pc.execute("DELETE FROM customer_vehicle WHERE customer_id = :c", c=cid2)
+                pc.execute("DELETE FROM customer WHERE customer_id = :c", c=cid2)
+                pc.execute("DELETE FROM vehicle WHERE vehicle_id = :v", v=vid2)
+                P.commit()
+        else:
+            check("live QR stay in a Saudi lot (needs an active kiosk in a Saudi lot)", False, "no such kiosk")
     finally:
         # Clean up test rows in reverse FK order
         if pid:
@@ -106,6 +148,9 @@ def run_live_checks():
         if cid:
             pc.execute("DELETE FROM customer_vehicle WHERE customer_id = :c", c=cid)
             pc.execute("DELETE FROM customer WHERE customer_id = :c", c=cid)
+        # whatever a failed check let through (a refused registration that was accepted) is removed by its test e-mail address
+        pc.execute("DELETE FROM customer_vehicle WHERE customer_id IN (SELECT customer_id FROM customer WHERE email LIKE 'qr.selftest%makany@example.com')")
+        pc.execute("DELETE FROM customer WHERE email LIKE 'qr.selftest%makany@example.com'")
         if vid:
             pc.execute("DELETE FROM vehicle WHERE vehicle_id = :v", v=vid)
         P.commit()
