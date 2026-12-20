@@ -2,7 +2,7 @@
 
 # PLMS pre-print review: final report
 
-**Updated 18 Dec 2026** after the R1–R3 fixes. Original review: `review/verified.md` (17 Dec 2026), checked the same day against the course lectures and labs (`/home/yussuf/Desktop/database/lec/`, summarized in `rules/`). Rules are the spec, the lectures and labs (cited as L# / Lab# with the page) and Elmasri & Navathe where the course is silent.
+**Updated 18 Dec 2026** after the R1–R3 fixes. Original review: `review/verified.md` (17 Dec 2026), checked the same day against the course lectures and labs (the course lecture folder, summarized in `rules/`). Rules are the spec, the lectures and labs (cited as L# / Lab# with the page) and Elmasri & Navathe where the course is silent.
 
 How to read this file: **Status after the fixes** (below) gives the outcome of every row. **Confirmed errors** after it keeps the findings exactly as found on 17 Dec, so the evidence stays on record. Row numbers are the same in both.
 

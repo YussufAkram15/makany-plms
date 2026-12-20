@@ -52,13 +52,13 @@ Everything in the database is built by numbered, re-runnable SQL scripts. The do
 |---|---|
 | Tables / columns / foreign keys | **78** / **433** / **132** |
 | Business rules (triggers, CHECKs) | **27** (R01 to R27) |
-| Views / public synonyms | **51** / **18** |
+| Views / public synonyms | **53** / **18** |
 | Triggers | **75** |
 | Oracle roles | **8** (admin, manager, cashier, enforcement, maintenance, finance, analyst, floor staff) |
 | Audited tables | **30** |
 | R4 reports | **16 reports plus 9b (division)**, 18 variants |
 | Sample rows | about **8,900** |
-| Automated checks ("gates") | **10**, run with one command |
+| Automated checks ("gates") | **13**, run with one command |
 
 The numbers above come from the live database and are re-checked by the gates.
 
@@ -72,13 +72,12 @@ All documents are PDFs (the `.docx` sources sit next to them). Paths are relativ
 |---|---|---|
 | R1 requirements | [`r1/Makany_SRS_v1.2.pdf`](DB_project_handoff/plms/r1/Makany_SRS_v1.2.pdf) | 18 |
 | R2 ERD (A3) | [`r2/Makany_ERD_A3.pdf`](DB_project_handoff/plms/r2/Makany_ERD_A3.pdf) | 12 |
-| R2 page-1 alternative (group map, A3) | [`r2/Makany_ERD_group_map_A3.pdf`](DB_project_handoff/plms/r2/Makany_ERD_group_map_A3.pdf) | 1 |
-| R3 mapping and normalization | [`r3/Makany_R3_mapping_normalization.pdf`](DB_project_handoff/plms/r3/Makany_R3_mapping_normalization.pdf) | 26 |
+| R3 mapping and normalization | [`r3/Makany_R3_mapping_normalization.pdf`](DB_project_handoff/plms/r3/Makany_R3_mapping_normalization.pdf) | 27 |
 | R3 mapping diagram (A3) | [`r3/Makany_mapping_A3.pdf`](DB_project_handoff/plms/r3/Makany_mapping_A3.pdf) | 12 |
 | R3 data dictionary | [`r3/Makany_R3_data_dictionary.pdf`](DB_project_handoff/plms/r3/Makany_R3_data_dictionary.pdf) | 30 |
-| R3 SQL coding and database-state screenshots | [`r3/Makany_R3_SQL_code.pdf`](DB_project_handoff/plms/r3/Makany_R3_SQL_code.pdf) | 58 |
-| R4 reports, algebra and screenshots | [`r4/Makany_R4_reports.pdf`](DB_project_handoff/plms/r4/Makany_R4_reports.pdf) | 29 |
-| Bonus report | [`bonus/Makany_Bonus_report.pdf`](DB_project_handoff/plms/bonus/Makany_Bonus_report.pdf) | 14 |
+| R3 SQL coding and database-state screenshots | [`r3/Makany_R3_SQL_code.pdf`](DB_project_handoff/plms/r3/Makany_R3_SQL_code.pdf) | 63 |
+| R4 reports, algebra and screenshots | [`r4/Makany_R4_reports.pdf`](DB_project_handoff/plms/r4/Makany_R4_reports.pdf) | 30 |
+| Bonus report | [`bonus/Makany_Bonus_report.pdf`](DB_project_handoff/plms/bonus/Makany_Bonus_report.pdf) | 18 |
 
 [`PRINT_LIST.md`](DB_project_handoff/plms/PRINT_LIST.md) says exactly which files to print and which not to.
 
@@ -102,10 +101,10 @@ All documents are PDFs (the `.docx` sources sit next to them). Paths are relativ
     ├── PRINT_LIST.md          what to print
     ├── run_all_gates.sh       runs every automated check
     ├── r1/                    SRS (build/ holds the generator: content.js, config.json)
-    ├── r2/                    ERD, model.json (single source of truth), er_conceptual.json, CSVs, build/
+    ├── r2/                    ERD, model.json (single source of truth), data/ (er_conceptual.json, CSVs, R2_notes.md), build/
     ├── r3/                    sql/ (00 to 05), mapping and dictionary documents, screens/, build/
     ├── r4/                    sql/R4_reports.sql, sqldeveloper/ (output screenshots), build/
-    ├── bonus/                 sql/ (06 to 12), gui/ (staff app and kiosk), screens/, build/
+    ├── bonus/                 sql/ (06 to 14), gui/ (staff app and kiosk), optimizer/ (plans.txt, demo.sql), screens/, build/
     └── team/                  context files (CONTEXT_FULL.md, PROJECT_CONTEXT.md)
 ```
 
@@ -120,7 +119,7 @@ You do not need Oracle to review the documents. Open the PDFs on GitHub, or clon
 1. `CLAUDE.md` (two minutes): scope, status pointer and the rules of work.
 2. R1 SRS: what the system must do (functional requirements FR-01 to FR-71, business rules, roles).
 3. R2 ERD page 1 (overview), then the group pages (A to K) for the details.
-4. R3 mapping and normalization: how the ERD became 78 tables and why they are in 3NF.
+4. R3 mapping and normalization: how the ERD became 78 tables and why 76 of them are in 3NF (PAYMENT and PAYMENT_TRANSACTION are below 3NF on purpose, with the reason stated).
 5. R3 data dictionary: every table and column, with its type, constraint and source.
 6. R4 reports: for each report read the question, the SQL, the algebra and the output.
 7. Bonus report: roles, views, audit, the GUI and the kiosk.
@@ -186,6 +185,13 @@ DB_DSN=localhost:1521/FREEPDB1
 PARKING_PWD=your-parking-password
 DEMO_PWD=your-demo-password
 KIOSK_PWD=your-kiosk-password
+
+# optional, only to e-mail the QR pass (without them the pass is only saved as an image in bonus/gui/qr_passes/)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SENDER_NAME=Makany Parking Access
+SENDER_EMAIL=the-sender-address
+SENDER_PASSWORD=its-app-password
 ```
 
 | Key | Meaning |
@@ -195,6 +201,7 @@ KIOSK_PWD=your-kiosk-password
 | `PARKING_PWD` | password of the `PARKING` schema owner (you choose it in step 3) |
 | `DEMO_PWD` | password of `DEMO_LOGIN`, the gateway user of the staff GUI |
 | `KIOSK_PWD` | password of `KIOSK_GATE`, the gateway user of the kiosk |
+| `SMTP_HOST`, `SMTP_PORT`, `SENDER_NAME`, `SENDER_EMAIL`, `SENDER_PASSWORD` | optional: the mail account that sends the QR pass (a throwaway account with an app password, never a personal one). Never commit them. |
 
 `.env` is listed in `.gitignore`. Use passwords without `=` signs.
 
@@ -229,9 +236,9 @@ Expect `ALL GATES PASSED`.
 .venv/bin/python DB_project_handoff/plms/bonus/gui/plms_kiosk.py --kiosk-id N  # pay-on-foot kiosk (N: see V_KIOSKS)
 ```
 
-**Staff sign-in:** application user names are `emp001`, `emp002`, … for employees and `cust001`, … for customers. All sample accounts use the application password `Demo#2026` (sample data only). The form also asks for the `DEMO_PWD` value from your `.env`. Try `emp001` (administrator), `emp006` (cashier), `emp008` (floor attendant) and `cust001` (customer) to see how screens and buttons differ by role.
+**Staff sign-in:** application user names are `emp001`, `emp002`, … for employees and `cust001`, … for customers. All sample accounts use the application password `Demo#2026` (sample data only). The form also asks for the `DEMO_PWD` value from your `.env`. Try `emp001` (administrator), `emp006` (cashier), `emp008` (floor attendant), `emp005`, `emp011`, `emp017` and `emp023` (the managers of lots 1 to 4: each sees only the own lot), `emp029` (the head-office manager: sees every lot) and `cust001` (customer) to see how screens and buttons differ by role.
 
-The kiosk needs no sign-in: it asks for a plate number, quotes the fee and takes payment.
+The kiosk needs no sign-in: it asks for a plate number (or a QR pass), quotes the fee and takes payment. A driver can also register at the kiosk (with a mobile phone number), receive a QR pass by e-mail, and enter and leave by scanning it; every stay is priced by `FN_EXIT_FEE`.
 
 ### Rebuilding documents (optional)
 
@@ -299,7 +306,7 @@ r1/build/content.js + config.json ──► r1/build/make.sh ──► SRS
 
 ## 9. Quality gates
 
-`run_all_gates.sh` runs ten checks and prints one line each.
+`run_all_gates.sh` runs thirteen checks and prints one line each.
 
 | Gate | What it proves |
 |---|---|
@@ -308,11 +315,14 @@ r1/build/content.js + config.json ──► r1/build/make.sh ──► SRS
 | `test_refund_race.py` | two sessions refunding one payment at once: the second waits, then is refused |
 | `check_data.py` | data quality, including the stored tax and transaction copies |
 | `check_joins.py` | natural joins in the algebra share only the intended attributes |
-| `verify_ra.py` | 17 of 18 report variants equal their relational algebra (re-implemented by hand in Python) |
+| `verify_ra.py` | all 18 report variants equal their relational algebra (re-implemented by hand in Python) |
 | `test_fee.py` | the fee function equals every stored session payment |
 | `test_roles.py` | 85 role checks (what each role can and cannot do) |
 | `test_gui_db.py` | 40 checks of the GUI data layer (all DML, errors, 12-hour times) |
-| `test_kiosk.py` | 33 checks of the kiosk package |
+| `test_kiosk.py` | 38 checks of the kiosk package, including two kiosks paying for one plate at the same moment |
+| `test_lot_map.py` | 22 checks of the live lot map: one row per space, colours equal `fn_space_status`, each role sees only its own rows, the map is read only |
+| `test_optimizer.py` | 57 checks of query optimization (Elmasri chapters 18 and 19): optimizer statistics and indexes, the access path or join algorithm each `EXPLAIN PLAN` case must show, same rows with and without a hint, the optimizer chooses the cheaper plan, selectivity estimates near the real counts, external sort cost |
+| `test_qr_flow.py --live` | 23 checks of the QR pass: pass image generated and read back, registration with a phone number, entry in a standard space, a second entry refused, the kiosk of another lot refused, every QR stay priced by `FN_EXIT_FEE` (also in a Saudi lot, in SAR), an existing plate refused, payment; needs `qrcode` and `opencv-python` from `requirements.txt` |
 
 Passing the gates does not replace a human review. The work rules are in [`review/WORKFLOW.md`](review/WORKFLOW.md): a phase is not called done without machine checks, negative tests and an independent review, and the only status words are Fixed, Partly, Open and Not checked.
 
@@ -322,7 +332,7 @@ Passing the gates does not replace a human review. The work rules are in [`revie
 
 The independent reviews found and fixed many issues. What is still Partly or Open is listed in [`review/OPEN_ITEMS.md`](review/OPEN_ITEMS.md), and the live status is in [`review/swarm/FIX_BATCH_STATUS.md`](review/swarm/FIX_BATCH_STATUS.md). The full review reports are kept by the author. The main open points and stated limits:
 
-- **R4 screenshots:** seven reports (1, 2, 3a, 11, 12, 13, 16) depend on today's date and are re-captured on the last day before printing.
+- **R4 screenshots:** five reports (3a, 11, 12, 13, 16) use today's date, so another day gives other rows; the document says so. All 18 were re-captured on 20 Dec.
 - **ERD page 1:** the overview page is dense (small text on A3). A group-map alternative exists; the choice depends on the instructor's rule.
 - **Concurrency:** R01, R04 and R25 lock; the count-based rules R10, R12, R13 and R24 do not, so two sessions committing at the same moment could both pass.
 - **Staff payments:** the cashier path is a generic table editor; only the kiosk calls the fee function, so a staff payment is not tied to the fee.

@@ -118,7 +118,7 @@ vplate = {x["vehicle_id"]: x["plate_number"] for x in T("vehicle")}
 want13 = sorted(v_["violation_id"] for v_ in T("violation") if v_["violation_id"] not in paid_v)
 cmp("report 13 (violations MINUS paid violations)", sorted(r[0] for r in rows(SQL["13"])), want13)
 
-# 15: refunds by currency and payment method
+# 15: refunds by lot and payment method (payments of parking sessions)
 city_c = {c["city_id"]: c["country_id"] for c in T("city")}
 dist_c = {d["district_id"]: city_c[d["city_id"]] for d in T("district")}
 cur_code = {c["currency_id"]: c["currency_code"] for c in T("currency")}
@@ -134,8 +134,10 @@ for r in T("refund"):
     refunded[r["payment_id"]] += float(r["refund_amount"])
 agg = defaultdict(lambda: [0, 0.0, 0, 0.0])
 for p in payments:
-    lot = sess_lot.get(p["parking_session_id"]) or resv_lot.get(p["reservation_id"]) or perm_lot.get(p["monthly_permit_id"]) or viol_lot.get(p["violation_id"])
-    x = agg[(cur_of_lot[lot], p["payment_method"])]
+    if not p["parking_session_id"]:
+        continue
+    lot = sess_lot[p["parking_session_id"]]
+    x = agg[(lots[lot]["lot_name"], p["payment_method"])]
     x[0] += 1
     x[1] += float(p["base_amount"] - p["discount_value"] + p["tax_amount"])
     if p["payment_id"] in refunded:
@@ -143,7 +145,7 @@ for p in payments:
         x[3] += refunded[p["payment_id"]]
 want15 = sorted((c, m, x[0], round(x[1], 2), x[2], round(x[3], 2)) for (c, m), x in agg.items())
 got15 = sorted((r[0], r[1], r[2], round(float(r[3]), 2), r[4], round(float(r[5]), 2)) for r in rows(SQL["15"]))
-cmp("report 15 (by currency and method)", got15, want15)
+cmp("report 15 (by lot and method)", got15, want15)
 
 # 11: reservation counters per lot
 sess_by_res = {s["reservation_id"] for s in sessions if s["reservation_id"] is not None}
@@ -169,7 +171,7 @@ for s in sp:
     gg[(lots[level[z["parking_level_id"]]["parking_lot_id"]]["lot_name"], z["zone_code"], s["space_status"])] += 1
 cmp("report 1 (join of four relations, grouped count)", sorted(tuple(r) for r in rows(SQL["1"])), sorted((a, b, c, n) for (a, b, c), n in gg.items()))
 
-# 4: revenue per country in EGP (PAY_LOT, rate of the payment's month, EGP itself has rate 1)
+# 4: revenue per country in EGP (PAY_LOT = session payments, rate of the payment's month, EGP itself has rate 1)
 rate = {}
 cur2 = {c["currency_id"]: c["currency_code"] for c in T("currency")}
 for r in T("exchange_rate"):
@@ -186,14 +188,9 @@ sess_space = {s["parking_session_id"]: s["parking_space_id"] for s in sessions}
 viol_lot = {v["violation_id"]: v["parking_lot_id"] for v in T("violation")}
 tot = defaultdict(lambda: [Decimal(0), Decimal(0)])
 for p in payments:
-    if p["parking_session_id"]:
-        lot = lot_of_space[sess_space[p["parking_session_id"]]]
-    elif p["reservation_id"]:
-        lot = lot_of_space[resv_space[p["reservation_id"]]]
-    elif p["monthly_permit_id"]:
-        lot = plan_lot[perm_plan[p["monthly_permit_id"]]]
-    else:
-        lot = viol_lot[p["violation_id"]]
+    if not p["parking_session_id"]:
+        continue
+    lot = lot_of_space[sess_space[p["parking_session_id"]]]
     amt = p["base_amount"] - p["discount_value"] + p["tax_amount"]
     r_ = Decimal(1) if lot_cur[lot] == "EGP" else rate[(lot_cur[lot], p["created_at"].date().replace(day=1))]
     tot[(lot_country[lot], lot_cur[lot])][0] += amt
@@ -222,30 +219,25 @@ db_now, db_today = rows("SELECT SYSDATE, TRUNC(SYSDATE) FROM dual")[0]
 def pay_lot_rows():
     out = []
     for p in payments:
-        if p["parking_session_id"]:
-            lot = lot_of_space[sess_space[p["parking_session_id"]]]
-        elif p["reservation_id"]:
-            lot = lot_of_space[resv_space[p["reservation_id"]]]
-        elif p["monthly_permit_id"]:
-            lot = plan_lot[perm_plan[p["monthly_permit_id"]]]
-        else:
-            lot = viol_lot[p["violation_id"]]
+        if not p["parking_session_id"]:
+            continue
+        lot = lot_of_space[sess_space[p["parking_session_id"]]]
         out.append((p, lot, p["base_amount"] - p["discount_value"] + p["tax_amount"]))
     return out
 PL = pay_lot_rows()
 g = defaultdict(lambda: [0, Decimal(0)])
 for p, lot, amt in PL:
     if db_today - dt.timedelta(days=13) <= p["created_at"] <= db_now:
-        k = (lots[lot]["lot_name"], lot_cur[lot], p["created_at"].replace(hour=0, minute=0, second=0, microsecond=0))
+        k = (lots[lot]["lot_name"], p["created_at"].replace(hour=0, minute=0, second=0, microsecond=0))
         g[k][0] += 1; g[k][1] += amt
-cmp("report 3a (selection on the last 14 days, grouped by day)", sorted((a, b, c, n, Decimal(str(t))) for (a, b, c), (n, t) in g.items()), sorted((r[0], r[1], r[2], r[3], Decimal(str(r[4]))) for r in rows(SQL["3a"])))
+cmp("report 3a (selection on the last 14 days, grouped by day)", sorted((a, b, n, Decimal(str(t))) for (a, b), (n, t) in g.items()), sorted((r[0], r[1], r[2], Decimal(str(r[3]))) for r in rows(SQL["3a"])))
 g = defaultdict(lambda: [0, Decimal(0)])
 for p, lot, amt in PL:
-    k = (lots[lot]["lot_name"], lot_cur[lot], p["created_at"].strftime("%Y-%m"))
+    k = (lots[lot]["lot_name"], p["created_at"].strftime("%Y-%m"))
     g[k][0] += 1; g[k][1] += amt
-cmp("report 3b (grouped by month, HAVING as a selection)", sorted((a, b, c, n, Decimal(str(t))) for (a, b, c), (n, t) in g.items() if t > 1000), sorted((r[0], r[1], r[2], r[3], Decimal(str(r[4]))) for r in rows(SQL["3b"])))
+cmp("report 3b (grouped by month, HAVING as a selection)", sorted((a, b, n, Decimal(str(t))) for (a, b), (n, t) in g.items() if t > 1000), sorted((r[0], r[1], r[2], Decimal(str(r[3]))) for r in rows(SQL["3b"])))
 
-# 5: session payments by vehicle type and space type in EGP before tax
+# 5: session payments of Egyptian lots by vehicle type and space type, in EGP before tax
 vm = {v["vehicle_model_id"]: v for v in T("vehicle_model")}
 vt = {t["vehicle_type_id"]: t["type_name"] for t in T("vehicle_type")}
 vehicle = {v["vehicle_id"]: v for v in T("vehicle")}
@@ -254,37 +246,42 @@ space = {s["parking_space_id"]: s for s in sp}
 sess = {s["parking_session_id"]: s for s in sessions}
 g = defaultdict(lambda: [0, Decimal(0)])
 for p, lot, amt in PL:
-    if not p["parking_session_id"]:
+    if lot_country[lot] != "Egypt":
         continue
     s_ = sess[p["parking_session_id"]]
     k = (vt[vm[vehicle[s_["vehicle_id"]]["vehicle_model_id"]]["vehicle_type_id"]], st[space[s_["parking_space_id"]]["space_type_id"]])
-    r_ = Decimal(1) if lot_cur[lot] == "EGP" else rate[(lot_cur[lot], p["created_at"].date().replace(day=1))]
-    g[k][0] += 1; g[k][1] += (p["base_amount"] - p["discount_value"]) * r_
+    g[k][0] += 1; g[k][1] += p["base_amount"] - p["discount_value"]
 cmp("report 5 (session payments by vehicle type and space type, in EGP)", sorted((a, b, n, t.quantize(Decimal("0.01"))) for (a, b), (n, t) in g.items()), sorted((r[0], r[1], r[2], Decimal(str(r[3]))) for r in rows(SQL["5"])))
 
-# 16: lots whose 30-day occupancy is under 40 percent, with the average price per band of the current tariffs
+# 2: entries per lot and hour of the day
+g = defaultdict(int)
+for s_ in sessions:
+    g[(lots[lot_of_space[s_["parking_space_id"]]]["lot_name"], s_["entry_time"].hour)] += 1
+cmp("report 2 (sessions grouped by lot and entry hour)", sorted((a, h, n) for (a, h), n in g.items()), sorted(tuple(r) for r in rows(SQL["2"])))
+
+# 16: lots whose 30-day occupancy is under 40 percent, with the average first-hour price of the current tariffs
+from decimal import ROUND_HALF_UP
 cap = defaultdict(int)
 for s in sp:
     cap[lot_of_space[s["parking_space_id"]]] += 1
 win0 = db_now - dt.timedelta(days=30)
-occ = defaultdict(float)
-for s in sessions:
-    a_ = max(s["entry_time"], win0)
-    b_ = min(s["exit_time"] if s["exit_time"] is not None else db_now, db_now)
-    if b_ > a_:
-        occ[lot_of_space[s["parking_space_id"]]] += (b_ - a_).total_seconds() / 60.0
-pct = {l: 100 * occ[l] / (cap[l] * 30 * 1440) for l in lots}
-under = {l for l, v in pct.items() if v < 40}
+used = defaultdict(Decimal)
+for s in sessions:                                   # sessions that ended in the last 30 days, counted in full
+    if s["exit_time"] is not None and s["exit_time"] >= win0:
+        sec = (s["exit_time"].replace(microsecond=0) - s["entry_time"].replace(microsecond=0)).total_seconds()
+        used[lot_of_space[s["parking_space_id"]]] += Decimal(int(sec)) / 60
+pct = {l: (100 * used[l] / (cap[l] * 30 * 1440)).quantize(Decimal("0.1"), ROUND_HALF_UP) for l in lots}
 zone_lot = {z["parking_zone_id"]: level[z["parking_level_id"]]["parking_lot_id"] for z in zone.values()}
-cur_t = [t for t in T("tariff") if t["valid_to"] is None]
-bands = defaultdict(list)
-for t in cur_t:
-    for r in T("tariff_rule"):
-        if r["tariff_id"] == t["tariff_id"]:
-            bands[(zone_lot[t["parking_zone_id"]], r["from_minute"], r["to_minute"])].append(r["price"])
-want = sorted((lots[l]["lot_name"], a, b, round(float(sum(v) / len(v)), 2), round(float(sum(v) / len(v)) * 0.9, 2)) for (l, a, b), v in bands.items() if l in under)
-got = sorted((r[0], r[4], r[5], float(r[6]), float(r[7])) for r in rows(SQL["16"]))
-cmp("report 16 (occupancy from the sessions, average price per band, the 10 percent suggestion)", got, [(a, b, c, d, e) for a, b, c, d, e in want])
+first_hour = defaultdict(list)
+for t in T("tariff"):
+    if t["valid_to"] is None:
+        for r in T("tariff_rule"):
+            if r["tariff_id"] == t["tariff_id"] and r["from_minute"] == 0:
+                first_hour[zone_lot[t["parking_zone_id"]]].append(r["price"])
+want = sorted((lots[l]["lot_name"], pct[l], (sum(v) / len(v)).quantize(Decimal("0.01"), ROUND_HALF_UP), (sum(v) / len(v) * Decimal("0.9")).quantize(Decimal("0.01"), ROUND_HALF_UP))
+              for l, v in first_hour.items() if pct[l] < 40)
+got = sorted((r[0], Decimal(str(r[1])), Decimal(str(r[2])), Decimal(str(r[3]))) for r in rows(SQL["16"]))
+cmp("report 16 (occupancy from the sessions, average first-hour price, the 10 percent suggestion)", got, want)
 
 print(f"\n{res['ok']} reports agree with their relational algebra, {res['bad']} differ")
 sys.exit(1 if res["bad"] else 0)

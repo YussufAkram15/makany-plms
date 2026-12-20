@@ -71,7 +71,7 @@ for e in m["entities"]:
     out.append(f"COMMENT ON TABLE {e['name']} IS '{(e['group'][3:] + ': ' + note)[:900]}';\n")
     for a in e["attributes"]:
         out.append(f"COMMENT ON COLUMN {e['name']}.{a['name']} IS '{describe(e, a).replace(chr(39), chr(39) * 2)[:900]}';\n")
-open(os.path.join(SQL, "01_create_tables.sql"), "w").write("".join(out))
+open(os.path.join(SQL, "01_create_tables.sql"), "w", encoding="utf-8", newline="\n").write("".join(out))
 
 # ---------------- 02 constraints ----------------
 out = [HEAD, "-- 02_constraints.sql: UNIQUE, CHECK and FOREIGN KEY constraints.\n"]
@@ -104,22 +104,44 @@ for e in m["entities"]:
             od = " ON DELETE CASCADE" if a["on_delete"] == "CASCADE" else ""
             out.append(f"ALTER TABLE {e['name']} ADD CONSTRAINT {name('FK', e['name'], a['name'])} FOREIGN KEY ({a['name']}) REFERENCES {a['fk']} ({tpk}){od};\n")
             nfk += 1
-open(os.path.join(SQL, "02_constraints.sql"), "w").write("".join(out))
+open(os.path.join(SQL, "02_constraints.sql"), "w", encoding="utf-8", newline="\n").write("".join(out))
 
 # ---------------- 03 indexes ----------------
 out = [HEAD, "-- 03_indexes.sql: function-based unique indexes. CASE returns NULL for rows that do not count, and Oracle does not index all-NULL keys,\n"
        "-- so these enforce 'at most one current row' rules that a plain UNIQUE constraint cannot.\n\n"]
 for i in m["indexes"]:
     out.append(f"-- {i['rule']}\nCREATE UNIQUE INDEX {i['name']} ON {i['table']} ({i['expression']});\n\n")
-out.append("-- Indexes on foreign-key columns that no primary key or UNIQUE constraint already starts with (speeds up joins and parent deletes)\n")
+# Query-optimization indexes (Elmasri 7th ed. §18.3.1 and §18.3.2: S6 secondary index, S7b functional index, S9 composite index; §19.7.4): composite, partial (sparse), and non-unique function-based indexes
+OPT_INDEXES = [
+    ("IX_VEHICLE_PLATE_NORM",    "VEHICLE",             "REPLACE(UPPER(plate_number), ' ', '')",                                    "S7b functional index: kiosk plate lookup ignoring case and spaces"),
+    ("IX_SESSION_OPEN_VEH",      "PARKING_SESSION",     "CASE WHEN exit_time IS NULL THEN vehicle_id END",                          "S7b functional index with CASE (sparse): only currently open sessions by vehicle"),
+    ("IX_SESSION_OPEN_SPACE",    "PARKING_SESSION",     "CASE WHEN exit_time IS NULL THEN parking_space_id END",                    "S7b functional index with CASE (sparse): only currently open sessions by space"),
+    ("IX_SESSION_TIME_RANGE",    "PARKING_SESSION",     "exit_time, entry_time, parking_space_id",                                  "S9 composite index: 30-day occupancy and duration reports"),
+    ("IX_OCC_LOG_SPACE_TIME",    "SPACE_OCCUPANCY_LOG", "parking_space_id, changed_at DESC, space_occupancy_log_id DESC",           "S9 composite index (descending, top-1): latest occupancy status per space without sort"),
+    ("IX_AUDIT_LOG_LOOKUP",      "AUDIT_LOG",           "table_name, column_name, record_id, changed_at",                           "S9 composite index: 15-minute failed-login lockout lookup"),
+    ("IX_PAYMENT_CREATED_AT",    "PAYMENT",             "created_at",                                                               "S6 B+-tree secondary index, range: date-windowed revenue reports (Report 3a)"),
+    ("IX_PEAK_PERIOD_TARIFF_WD", "PEAK_PERIOD",         "tariff_id, weekday",                                                       "S9 composite index: peak surcharge lookup in fn_block_price"),
+    ("IX_PERMIT_STATUS_END",     "MONTHLY_PERMIT",      "permit_status, end_date",                                                  "S9 composite index: expiring/active permits (Report 12, R10/R12)"),
+    ("IX_RES_SPACE_TIME",        "RESERVATION",         "parking_space_id, cancelled_at, start_time, end_time",                     "S9 composite index: reservation overlap & space-status checks"),
+    ("IX_MAINT_SPACE_STATUS",    "MAINTENANCE_TASK",    "parking_space_id, task_status",                                            "S9 composite index: open maintenance check in fn_space_status"),
+    ("IX_TARIFF_ZONE_VALID",     "TARIFF",              "parking_zone_id, valid_to",                                                "S9 composite index: active tariff lookup (valid_to IS NULL)"),
+]
+
+out.append("-- Indexes on foreign-key columns that no primary key or UNIQUE constraint or query-optimization index (below) already starts with (speeds up joins and parent deletes)\n")
 nix = 0
 for e in m["entities"]:
     lead = {pk_cols(e)[0]} | {u[0] for u in e["unique"]} | {a["name"] for a in e["attributes"] if a["unique"]}
+    lead |= {cols.split(",")[0].strip().lower() for _n, tb, cols, _w in OPT_INDEXES if tb == e["name"]}      # a composite index that starts with the column already serves the foreign key
     for a in e["attributes"]:
-        if a["fk"] and a["name"] not in lead:
+        if a["fk"] and a["name"].lower() not in {x.lower() for x in lead}:
             out.append(f"CREATE INDEX {name('IX', e['name'], a['name'])} ON {e['name']} ({a['name']});\n")
             nix += 1
-open(os.path.join(SQL, "03_indexes.sql"), "w").write("".join(out))
 
-print(f"tables {len(m['entities'])}, UNIQUE {nuq}, CHECK {nck}, FK {nfk}, function-based indexes {len(m['indexes'])}, FK indexes {nix}")
+out.append("\n-- Query-optimization indexes (Elmasri 7th ed. §18.3.1 and §18.3.2: S6 secondary index, S7b functional index, S9 composite index; §19.7.4): composite, partial, and function-based (all non-unique)\n")
+for ix_name, tbl, expr, why in OPT_INDEXES:
+    assert len(ix_name) <= 30, f"index name > 30 chars: {ix_name}"
+    out.append(f"-- {why}\nCREATE INDEX {ix_name} ON {tbl} ({expr});\n")
+open(os.path.join(SQL, "03_indexes.sql"), "w", encoding="utf-8", newline="\n").write("".join(out))
+
+print(f"tables {len(m['entities'])}, UNIQUE {nuq}, CHECK {nck}, FK {nfk}, function-based unique indexes {len(m['indexes'])}, FK indexes {nix}, opt indexes {len(OPT_INDEXES)}")
 assert nfk == 132 and nck == 125 and len(m["entities"]) == 78, "counts differ from review/counts.json"

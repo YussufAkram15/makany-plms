@@ -58,7 +58,7 @@ SNAP = [
     ("CHARGING_SESSION", "charging_cost", "energy_kwh times the charger's price per kWh at charging time.",
      "EV_CHARGER.price_per_kwh is the current price and is edited in place, so {device_id, energy_kwh} does not determine the cost over time."),
     ("PARKING_SESSION", "tariff_id", "WHICH tariff applied: the tariff of the space's zone valid at entry time (checked at insert by R08).",
-     "It records which tariff was used, not an amount; the amount itself is frozen in PAYMENT.base_amount (TARIFF_RULE prices can be edited)."),
+     "It records which tariff version was used, so a later edit of the TARIFF dates cannot reprice an old stay and the fee function needs one lookup (R08 checks it at insert). The amount itself is frozen in PAYMENT.base_amount, because TARIFF_RULE prices are edited in place."),
     ("SPACE_OCCUPANCY_LOG", "parking_space_id", "The space where the status change happened.",
      "A sensor can be moved to another space later, so device_id does not determine parking_space_id over time. R17 checks at insert that it equals the sensor's space."),
 ]
@@ -78,7 +78,7 @@ CACHE = [
     ("PAYMENT_TRANSACTION", "amount", None,
      "The total of its payment: base_amount - discount_value + tax_amount.",
      "It records what was sent to the gateway in that attempt, kept even for declined attempts, so reconciliation with the bank needs no join.",
-     "Nothing forces it to equal the payment total; the check_data gate compares them for every attempt (known limit)."),
+     "Every attempt asks for the whole payment total, but no trigger forces it; the check_data gate compares them for every attempt (known limit)."),
 ]
 for t_, c_, *_ in SNAP + CACHE:
     assert any(a["name"] == c_ for a in ENT[t_]["attributes"]), f"{t_}.{c_} missing from model.json"
@@ -236,8 +236,8 @@ table(["Item", "Count", "Where"], [
     [f"Derived attributes (dashed ovals, not stored), on {N_DERIVED_ENT} entity types", N_DERIVED, "same"],
     ["Multivalued attributes (double ovals)", len(MULTI), "same"],
     ["Relations after mapping", N_REL, "r3/Makany_mapping_A3.pdf, section " + str(S_FINAL)],
-    ["Attributes (columns)", N_ATT, "r2/attributes.csv"],
-    ["Foreign keys", N_FK, "r2/relationships.csv, Appendix A"],
+    ["Attributes (columns)", N_ATT, "r2/data/attributes.csv"],
+    ["Foreign keys", N_FK, "r2/data/relationships.csv, Appendix A"],
     ["Relations with a composite primary key", N_COMPOSITE_PK, f"section {S_MAP}"],
     ["Arc CHECK constraints / cross-row rules / function-based unique indexes",
      f"{sum(len(e['arcs']) for e in M['entities'])} / {len(RULES)} / {len(INDEXES)}", f"section {S_RULES}"],
@@ -601,8 +601,23 @@ P("These four values can be derived from other tables and are stored anyway, for
   "risk is controlled (a trigger for two of them, the frozen TAX row and the check_data gate for the other two).")
 table(["Column", "Derivable from", "Why it is stored", "Risk and control"],
       [[f"{t_}.{c_} ({rid or 'no trigger'})", d, w, r] for t_, c_, rid, d, w, r in CACHE], widths=[4.6, 4.0, 4.2, 4.2], size=8)
-P("Inside each of these relations no non-key column determines another, so each relation is in 3NF; the redundancy is between tables, and "
-  "the control named in the table keeps it consistent.")
+P("What this means for 3NF. Two of the four caches are below 3NF inside their own relation, on purpose: in PAYMENT, tax_amount is determined by base_amount, discount_value and tax_id "
+  "(the TAX row is frozen by R20), which is a non-key column determined by other non-key columns; in PAYMENT_TRANSACTION, payment_id (a non-key foreign key) determines amount. "
+  "We do not claim strict 3NF for these two relations (Assignment 1 Q6.7). The other two caches, PARKING_SPACE.space_status and DEVICE.parking_lot_id, are copies across tables: "
+  "inside their own relation no non-key column determines another, so those relations stay in 3NF. The control named in the table keeps each copy consistent.")
+P("Other stored values that follow from a rule.", b=True)
+P("These columns also repeat a fact that another table or another column holds. They are not in the lists above because each one is either checked by a trigger when the row is written "
+  "or describes a single event. They are named here so that every redundancy is stated.")
+OTHER = [
+    ["CHARGING_SESSION.device_id", "The one EV charger of the parking session's space.", "A charger can be replaced or moved, so the column records which charger served this event.", "R18 checks it at insert."],
+    ["PARKING_SESSION.vehicle_id and parking_space_id (a stay for a reservation)", "RESERVATION.vehicle_id and parking_space_id.", "Walk-ins and permit stays have no reservation, so every session needs its own two columns: one shape serves all entries.", "R07 checks that they equal the reservation's at insert; a later edit of the reservation is not re-checked (stated limit)."],
+    ["PAYMENT.base_amount of a session payment", "The parking fee plus charging cost, valet fee and lost-ticket penalty (BR-02).", "The receipt shows one frozen total.", "The parts are not meant to change after payment; no trigger enforces it (stated limit)."],
+    ["PAYMENT.tax_id", "The tax in force in the country of the item's lot on the payment date.", "The receipt must show which tax was used.", "R21 checks the country and the date; R20 freezes the TAX row."],
+    ["PAYMENT.payment_method (a payment at a cash drawer)", "Cash, whenever cash_drawer_session_id is set.", "A drawer takes cash only; the method is needed for every other payment.", "R21."],
+    ["DEVICE.device_kind", "Which subclass table holds the device.", "Defining attribute of a disjoint specialization; a device of kind OTHER has no subclass row.", "R16."],
+    ["ACCESS_CREDENTIAL.monthly_permit_id (a replacement)", "The permit of the credential it replaces.", "Every credential row names its permit.", "R05."],
+]
+table(["Column", "What it repeats", "Why it is stored", "Control"], OTHER, widths=[4.6, 4.0, 4.4, 4.0], size=8)
 
 # ---------------------------------------------------------------- per-table check (landscape)
 FD = {
@@ -630,7 +645,7 @@ FD = {
     "PAYMENT_KIOSK": ("none", "", "Subclass (8A)."),
     "EV_CHARGER": ("none", "", "Subclass (8A); parking_space_id UNIQUE (1:1)."),
     "SENSOR": ("none", "", "Subclass (8A); parking_space_id UNIQUE (1:1)."),
-    "CHARGING_SESSION": ("none: device_id ↛ charging_cost (price per kWh changes)", "", f"charging_cost: snapshot ({S_STORED})."),
+    "CHARGING_SESSION": ("none: device_id ↛ charging_cost (price per kWh changes). parking_session_id → device_id by R18 only: a charger can be replaced", "", f"charging_cost: snapshot ({S_STORED}). device_id: the charger of that event (R18)."),
     "PLATE_RECOGNITION_EVENT": ("none: device_id ↛ direction (a camera at a BOTH gate reads both ways)", "", "plate_read is the raw camera text, not an FK."),
     "GATE_OVERRIDE": ("none", "", ""),
     "MAINTENANCE_TASK": ("none", "", "task_status is set by staff; a logged visit does not by itself close a task. Arc: device or space."),
@@ -671,8 +686,8 @@ FD = {
     "PERMIT_VEHICLE": ("none", "is_primary and removed_date belong to one period of one vehicle on one permit.", "History link table; R13, UX_PERMIT_ONE_PRIMARY."),
     "ACCESS_CREDENTIAL": ("none: monthly_permit_id ↛ expiry_date (a permit has several credentials over time)", "", "Recursive 1:1 (replaces)."),
     "WAITLIST": ("none", "waitlist_status belongs to one request.", "Queue position derived."),
-    "PAYMENT": ("none", "", f"base_amount, discount_value: snapshots; tax_amount: deliberate cache ({S_STORED}). Total derived. Three arcs."),
-    "PAYMENT_TRANSACTION": ("none", "", f"amount: deliberate cache of the payment total ({S_STORED}). Strong: own key."),
+    "PAYMENT": ("tax_amount determined by base_amount, discount_value and tax_id (R20 freezes the rate)", "", f"Below 3NF on purpose ({S_STORED}). base_amount, discount_value: snapshots. Total derived. Three arcs."),
+    "PAYMENT_TRANSACTION": ("payment_id (not a key here) → amount: an attempt asks for the payment total", "", f"Below 3NF on purpose ({S_STORED}). Strong: own key."),
     "INVOICE": ("none", "", "Total derived (SUM of lines). Arc: customer or corporate account."),
     "INVOICE_LINE": ("none", "description and line_amount belong to one line of one invoice.", f"Weak entity. line_amount: snapshot ({S_STORED}). Arc: exactly one of 4 billed items."),
     "REFUND": ("none", "", "Total refunded ≤ paid: R04."),
@@ -721,16 +736,18 @@ for e in M["entities"]:
         note2 = note
     if not nonprime and not fd.startswith("none ("):
         fd = "none (every attribute is prime)"
-    rows.append([n, ", ".join(pk), "; ".join(ck_txt) or "none", fd, "Yes", "Yes", "Yes", note2])
+    below = n in ("PAYMENT", "PAYMENT_TRANSACTION")                       # the two relations kept below 3NF on purpose (section 6.3)
+    rows.append([n, ", ".join(pk), "; ".join(ck_txt) or "none", fd, "Yes", "Yes", "No, on purpose" if below else "Yes", note2])
 table(["Relation", "PK", "Other candidate keys (UNIQUE)", "Non-key FDs found", "1NF", "2NF", "3NF", "Note"], rows,
       widths=[4.3, 3.5, 3.9, 4.6, 0.9, 0.9, 0.9, 6.7], size=7.5)
 H(f"{S_NORM}.5 Result", 2)
-P(f"All {N_REL} relations are in 3NF. The stored values listed in section {S_STORED} are historical snapshots (they depend on their own row's key) "
-  "and four deliberate caches (denormalization; the control of each is named in that section).", b=True)
+P(f"{N_REL - 2} of the {N_REL} relations are in 3NF. PAYMENT and PAYMENT_TRANSACTION are below 3NF on purpose (a stored tax amount and a stored attempt amount, section {S_STORED}). "
+  "The stored values listed in that section are historical snapshots (they depend on their own row's key), two caches across tables (space_status, DEVICE.parking_lot_id) and these two "
+  "caches inside a relation; the control of each is named there.", b=True)
 psec = doc.add_section(WD_SECTION.NEW_PAGE); set_page(psec)
 
 # ---------------------------------------------------------------- final relations
-H(f"{S_FINAL}. Final 3NF relations")
+H(f"{S_FINAL}. Final relations")
 P(f"All {N_REL} relations. Underlined = primary key. Italic = foreign key, with the referenced relation after the arrow.")
 for g in M["groups"]:
     H(g, 2)

@@ -37,14 +37,14 @@ How to build and run the database: `H/plms/README_database.md`. Every number bel
 | Part | State | Files (under `H/plms/`) |
 |---|---|---|
 | R1 SRS v1.2 | Fixed 19 Dec (rules R01-R27, FR-01 to FR-71). 18 pp. **Cover names, IDs, lab, leader, TA still blank** (`r1/build/config.json`, then `r1/build/make.sh`) | r1/Makany_SRS_v1.2.pdf/.docx |
-| R2 ERD | 12 A3 pages, Chen 1/N. Page 1 is dense: a group-map alternative is in r2/Makany_ERD_overview_options_A3.pdf (ask the TA, question 13 in review/report.md) | r2/Makany_ERD_A3.pdf, plms_erd.drawio |
-| Mapping + 3NF | 78 tables, 433 columns, 132 FKs, all in 3NF | r3/Makany_mapping_A3.pdf, r3/Makany_R3_mapping_normalization.pdf/.docx |
+| R2 ERD | 12 A3 pages, Chen 1/N. Page 1 is dense: a group-map alternative was drawn but is not kept in the repository (ask the TA, question 13 in review/report.md) | r2/Makany_ERD_A3.pdf, plms_erd.drawio |
+| Mapping + 3NF | 78 tables, 433 columns, 132 FKs, 76 in 3NF (PAYMENT and PAYMENT_TRANSACTION below 3NF on purpose, stated in R3 6.3) | r3/Makany_mapping_A3.pdf, r3/Makany_R3_mapping_normalization.pdf/.docx |
 | R3 DDL + triggers + data | Built and tested in Oracle (Docker `plms-oracle`): 78 tables, 27 rules, ~8,900 sample rows (Egyptian and Saudi) | r3/sql/01..05, r3/build/ |
-| R3 SQL coding + DB-state screenshots | Printout of DDL, constraints, indexes, triggers, bonus scripts (58 pp) with 6 SQL Developer screenshots; built by r3/build/sql_listing.py (spec: 'SQL coding, screenshots from the database state') | r3/Makany_R3_SQL_code.pdf, r3/screens/ |
+| R3 SQL coding + DB-state screenshots | Printout of DDL, constraints, indexes, triggers, bonus scripts (63 pp) with 6 SQL Developer screenshots; built by r3/build/sql_listing.py (spec: 'SQL coding, screenshots from the database state') | r3/Makany_R3_SQL_code.pdf, r3/screens/ |
 | R3 data dictionary | Generated, equals the live database (30 pp) | r3/Makany_R3_data_dictionary.pdf/.docx |
-| R4 16 reports plus 9b (division) | Built: SQL + relational algebra + output images (the output images are real SQL Developer screenshots); 17 of 18 report variants checked against their algebra in Python; screenshots to be re-taken on 21 Dec (date-dependent reports) | r4/Makany_R4_reports.pdf/.docx, r4/sql/R4_reports.sql |
-| Bonus | Views (51 in all, among them the scoped manager views), public synonyms (18), 8 roles + demo users, secure login context, audit on 30 tables, FN_EXIT_FEE, desktop GUI (CustomTkinter, Makany branding) with all DML, screens by role, and a no-sign-in pay-on-foot kiosk screen (DEMO_KIOSK, PKG_KIOSK) | bonus/Makany_Bonus_report.pdf, bonus/sql, bonus/gui |
-| Review of the 18 Dec work | Three independent reviews: phase 1-2 (23 findings), phase 3-5 (38 findings), round 3 (verification): all in review/ with resolutions. `H/run_all_gates.sh` runs every check (10 gates) | review/ |
+| R4 16 reports plus 9b (division) | Built: SQL + relational algebra + output images (the output images are real SQL Developer screenshots); 18 of 18 report variants checked against their algebra in Python; screenshots retaken on 20 Dec (all 18) (date-dependent reports) | r4/Makany_R4_reports.pdf/.docx, r4/sql/R4_reports.sql |
+| Bonus | Views (53 in all, among them the scoped manager views and the two live-map views), public synonyms (18), 8 roles + demo users, secure login context, audit on 30 tables, FN_EXIT_FEE, desktop GUI (CustomTkinter, Makany branding) with all DML, screens by role, a live lot map tab (V_LOT_MAP, V_MGR_LOT_MAP), and a no-sign-in pay-on-foot kiosk screen (DEMO_KIOSK, PKG_KIOSK), and query optimization (statistics, 12 extra indexes, a gate of EXPLAIN PLAN cases, bonus/optimizer/plans.txt) | bonus/Makany_Bonus_report.pdf, bonus/sql, bonus/gui |
+| Review of the 18 Dec work | Three independent reviews: phase 1-2 (23 findings), phase 3-5 (38 findings), round 3 (verification): all in review/ with resolutions. `H/run_all_gates.sh` runs every check (13 gates) | review/ |
 | Printing | NOT STARTED (the team reviews, then prints) | |
 
 The machine: Docker is installed (on demand, not at boot); the database is started with `./db-on.sh` and stopped with `./db-off.sh`
@@ -55,7 +55,7 @@ point (one linked read per session, decisions.md); whether a discount also cover
 overlapping bands in TARIFF_RULE and PEAK_PERIOD are not prevented; R10 and R12 are not rechecked when a plan or allocation limit changes.
 
 ## 4. Source of truth
-- `H/plms/r2/model.json` (+ `attributes.csv`, `relationships.csv`, which match it: 78 tables,
+- `H/plms/r2/model.json` (+ `data/attributes.csv`, `data/relationships.csv`, which match it: 78 tables,
   433 columns, 132 FKs): the relational model. Generate the DDL and data dictionary from it. Don't
   rename tables or columns without the team.
   - Checked Dec 17: no Oracle reserved words, every identifier <= 30 chars, every FK target exists.
@@ -65,12 +65,12 @@ overlapping bands in TARIFF_RULE and PEAK_PERIOD are not prevented; R10 and R12 
     pattern in section 6.
   - Two rules need function-based unique indexes: one primary vehicle per permit
     (PERMIT_VEHICLE) and at most one APPROVED transaction per payment (PAYMENT_TRANSACTION).
-- `H/plms/r2/er_conceptual.json`: the ER model (71 entity types, 121 relationships, 4 weak,
+- `H/plms/r2/data/er_conceptual.json`: the ER model (71 entity types, 121 relationships, 4 weak,
   3 M:N, 4 multivalued, 15 derived).
 - `H/plms/decisions.md`: every design decision with its reason and date. Read it before changing anything.
 - `H/plms/team/PROJECT_CONTEXT.md`: full context (table list by group, XOR rules, triggers,
   fee formula, 16 reports, lecture rules). Read it fully before R3/R4 work.
-- `H/plms/r2/R2_notes.md`: ERD notation, participation rules, weak and M:N entities, 1:1 list,
+- `H/plms/r2/data/R2_notes.md`: ERD notation, participation rules, weak and M:N entities, 1:1 list,
   exclusive arcs, 3NF check, how to defend them (mind the stale lines in 3a).
 - `H/plms/r1/Makany_R1_TA_questions.docx`: 21+ model answers for likely TA questions, incl. the fee
   worked example (141.08 EGP). For study, not for the hand-in.
@@ -139,7 +139,7 @@ DB_project_handoff/                the Dec 17 handoff from Claude Duet (H/)
   plms/decisions.md                decision log (the one to append to)
   plms/r1/                         SRS (see PRINT_LIST.md), TA question sheet (docx)
   plms/r1/build/                   docx generator (node + docx package; config.json holds cover names)
-  plms/r2/                         ERD (A3 pdf, drawio), model.json, er_conceptual.json, CSVs, R2_notes.md
+  plms/r2/                         ERD (A3 pdf, drawio), model.json, data/ (er_conceptual.json, CSVs, R2_notes.md)
   plms/r2/build/                   model.py (edit model here), chen.py (ERD), mapping.py, report.py, erd.py, make_erd.py
   plms/r3/                         mapping diagram (A3), mapping + normalization report (pdf, docx)
   plms/team/                       PROJECT_CONTEXT.md, CONTEXT_FULL.md, review summary picture

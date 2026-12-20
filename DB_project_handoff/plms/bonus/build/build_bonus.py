@@ -203,7 +203,14 @@ caps = {"01_login.png": "Screenshot 1: sign in", "02_admin_customer_screen.png":
         "06_lot_manager_own_lot_only.png": "Screenshot 6: a lot manager sees 8 spaces, those of the own lot (the database has 32)",
         "07_kiosk_enter_plate.png": "Screenshot 7: the pay-on-foot kiosk: the driver types the plate (nobody signs in)",
         "08_kiosk_fee.png": "Screenshot 8: the kiosk shows the stay, the fee, the VAT of the country and the total",
-        "09_kiosk_paid.png": "Screenshot 9: after paying: the payment and its approved transaction are recorded against the kiosk and the session is closed"}
+        "09_kiosk_paid.png": "Screenshot 9: after paying: the payment and its approved transaction are recorded against the kiosk and the session is closed",
+        "10_live_map_admin.png": "Screenshot 10: the live map for the administrator: every space of a lot as a coloured tile, with the plate and the time parked",
+        "10_live_map_manager.png": "Screenshot 11: the live map for a lot manager: only the own lot, and the vehicle number instead of the plate",
+        "12_qr_kiosk_register.png": "Screenshot 12: the QR pass: first-time registration at the kiosk (name, e-mail, mobile phone, plate)",
+        "13_qr_kiosk_registered.png": "Screenshot 13: registration done: the QR pass and the state of its e-mail (this picture was taken with the sending switched off)",
+        "14_qr_kiosk_entered.png": "Screenshot 14: entry by QR code: the barrier opens, the stay gets a standard space and a ticket number",
+        "15_qr_kiosk_fee.png": "Screenshot 15: leaving by QR code: the fee is the one of FN_EXIT_FEE (a stay of two hours: 48 EGP plus 14% VAT), the same as at the plate screen",
+        "17_qr_kiosk_refused.png": "Screenshot 16: a QR code that belongs to nobody: the barrier stays closed"}
 for f, c in caps.items():
     p = os.path.join(B, "screens", f)
     if os.path.exists(p):
@@ -229,6 +236,19 @@ for l in outk.splitlines():
         rowsk.append([m.group(1), m.group(2)])
 table(rowsk, [14, 166], size=7.5)
 doc.add_paragraph([l for l in outk.splitlines() if "checks," in l][-1] if "checks," in outk else "")
+doc.add_heading("QR pass (extra)", 3)
+doc.add_paragraph("A driver can also register at the kiosk (PKG_KIOSK.REGISTER_DRIVER: customer, vehicle and a QR code of the form MAKANY-QR|customer number|plate), receive the QR pass image by e-mail (plms_qr.py, sender settings in .env), "
+                  "enter by scanning it (QR_ENTER opens the parking session and its ticket, in a free space with a valid tariff, or in the space of a paid booking) and leave by scanning it again (QR_QUOTE, then the normal PAY). "
+                  "Every QR stay is priced by FN_EXIT_FEE like any other stay, so the fee, the tax and the currency of the lot's country follow the tariff tables. REGISTER_DRIVER refuses a plate that is already in VEHICLE. "
+                  "Screenshots 12 to 16 show the flow on the real kiosk window. The live checks of bonus/build/test_qr_flow.py (the QR pass is generated and read back, entry, a second entry refused, the fee, a Saudi lot in SAR, an existing plate refused, payment) remove their rows afterwards.")
+outq = subprocess.run([PY, os.path.join(HERE, "test_qr_flow.py"), "--live"], capture_output=True, text=True).stdout
+rowsq = [["Result", "QR check"]]
+for l in outq.splitlines():
+    m = re.match(r"^(PASS|FAIL)\s+(.*?)(\s{2,}\(|$)", l)
+    if m:
+        rowsq.append([m.group(1), m.group(2)])
+table(rowsq, [14, 166], size=7.5)
+doc.add_paragraph([l for l in outq.splitlines() if "QR flow checks" in l][-1] if "QR flow checks" in outq else "")
 doc.add_heading("What was tested", 3)
 out2 = subprocess.run([PY, os.path.join(HERE, "test_gui_db.py")], capture_output=True, text=True).stdout
 rows = [["Result", "GUI data-layer check"]]
@@ -253,9 +273,25 @@ doc.add_heading("9. Enhancements", 1)
 for t in ["Secure application identity: the signed-in person is set only by PKG_PLMS.LOGIN, so secured views and the audit cannot be forged.", "Lot-scoped updatable views for managers, with WITH CHECK OPTION.",
           "Audit trail on 30 price, money and account tables (section 5).", "A scheduled job that keeps the cached space status right as time passes (JOB_REFRESH_SPACE_STATUS).",
           "Customer self-service screens that show only the customer's own rows, enforced in the database.", "Report views and synonyms for the common reports, and 14 views for the derived attributes.",
-          "The exit fee as a PL/SQL function, checked against all stored session payments.", "A pay-on-foot kiosk screen with its own locked-down Oracle user (section 6).", "Makany branding: logo, colors and a styled desktop GUI.", "Re-runnable gates: check_db.py, check_data.py, test_rules.py (51 tests), test_roles.py, test_gui_db.py, test_kiosk.py, test_fee.py, verify_ra.py."]:
+          "The exit fee as a PL/SQL function, checked against all stored session payments.", "A pay-on-foot kiosk screen with its own locked-down Oracle user (section 6).", "Makany branding: logo, colors and a styled desktop GUI.", "A live lot map tab (views V_LOT_MAP and V_MGR_LOT_MAP, script 13_lot_map.sql): every space as a coloured tile (free, occupied, reserved, blocked, out of service) read from FN_SPACE_STATUS, the same function the triggers use; read only, refreshed every 30 seconds; the manager sees only the own lot (section 5 and screenshots 10).", "Re-runnable gates: check_db.py, check_data.py, test_rules.py (51 tests), test_roles.py, test_gui_db.py, test_kiosk.py, test_lot_map.py, test_fee.py, verify_ra.py, test_optimizer.py (query optimization, section 10), test_qr_flow.py (QR pass).", "Query optimization: optimizer statistics, 12 extra indexes, views without per-row subqueries and a gate of EXPLAIN PLAN cases for Elmasri chapters 18 and 19 (section 10)."]:
     doc.add_paragraph(t, style="List Bullet")
-doc.add_heading("10. Limits that are known and stated", 1)
+doc.add_heading("10. Query optimization (self-study, Elmasri chapters 18 and 19)", 1)
+doc.add_paragraph("Query optimization means that Oracle returns the same rows by a cheaper way. The project shows it in the code, not only in text: 14_optimizer_stats.sql gathers the optimizer statistics (DBMS_STATS, with histograms) for all tables and indexes; "
+                  "03_indexes.sql holds 12 query-optimization indexes (composite and functional (also sparse) indexes, generated from OPT_INDEXES in ddl.py); seven views read a second table with one LEFT JOIN instead of a subquery per row (07_views.sql); "
+                  "and the fee, kiosk and trigger code makes fewer small queries. The gate bonus/build/test_optimizer.py runs 28 read-only EXPLAIN PLAN cases (bonus/build/optimizer_cases.py) and checks that each plan shows the access path or join algorithm the case is meant to show. "
+                  "bonus/optimizer/plans.txt holds every plan, and bonus/optimizer/demo.sql the same cases for SQL Developer. The cost is Oracle's estimate, not seconds.")
+outo = subprocess.run([PY, os.path.join(HERE, "test_optimizer.py")], capture_output=True, text=True).stdout
+rowso = [["Result", "Outline point and what the plan shows", "Cost"]]
+for l in outo.splitlines():
+    m = re.match(r"^(PASS|FAIL)\s+(\d[\d, ]*)\s+(.*?)\s{2,}cost (\d+)", l)
+    if m:
+        rowso.append([m.group(1), (m.group(2).strip() + "  " + m.group(3))[:215], m.group(4)])
+table(rowso, [14, 150, 16], size=7)
+doc.add_paragraph("The gate also checks: every table and index has statistics; the hinted and the natural plan of a query return the same rows; without a hint Oracle takes the cheaper join plan and the cheaper plan for an OR; "
+                  "the optimizer's row estimates stay within 3 times the real counts (it expects 14 rows for a date range where 27 qualify: the cost is an estimate); and the cost of an external sort is 2b + 2b * ceil(log_dM(nR)) block transfers, "
+                  "also for a table of 1,000,000 blocks (the sample tables fit in memory). Hints in the cases force the alternative the optimizer would not choose, so its cost can be compared. S2 (binary search), S5 (clustering index) and S7a (bitmap index) do not apply to Oracle heap tables with B-tree indexes.")
+doc.add_paragraph([l for l in outo.splitlines() if "checks," in l][-1] if "checks," in outo else "")
+doc.add_heading("11. Limits that are known and stated", 1)
 for t in ["Only DEMO_LOGIN (and KIOSK_GATE for the kiosk) have an Oracle password (DEMO_PWD); the role users have none and are reached by proxy authentication from it, so nobody can connect as DEMO_ADMIN directly. Whoever holds the DEMO_LOGIN password can still proxy to any role user, but without an application account the secured views return nothing. Every sample application account has the password Demo#2026 (a demo shortcut); the hash is SHA-256 over username and password, with no slow hash. Five wrong passwords inside 15 minutes lock an application account for the rest of the 15 minutes (the failures are written to AUDIT_LOG).",
           "A lot manager is limited to the own lot on the facility, staff, tariff and event tables. A head-office manager (no lot) changes the global tables; there is no separate Oracle role for head office, the difference is the employee row.",
           "Corporate account managers and merchants have no login (SRS section 8); the finance officer and the cashier act for them.",

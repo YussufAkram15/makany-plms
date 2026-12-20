@@ -11,7 +11,7 @@ FILES = [
  ("r3/sql/00_create_user.sql", "Schema owner PARKING"),
  ("r3/sql/01_create_tables.sql", "R3: all 78 tables (columns, data types, NOT NULL, DEFAULT, PRIMARY KEY)"),
  ("r3/sql/02_constraints.sql", "R3: foreign keys, UNIQUE, CHECK (including the exclusive-arc rules)"),
- ("r3/sql/03_indexes.sql", "R3: indexes (foreign keys, function-based unique indexes)"),
+ ("r3/sql/03_indexes.sql", "R3: indexes (foreign keys, function-based unique indexes, 12 query-optimization indexes)"),
  ("r3/sql/04_triggers.sql", "R3: business rules R01 to R27 as triggers, time functions, space status"),
  ("bonus/sql/06_audit.sql", "Bonus: audit triggers on 30 tables and the secure login package PKG_PLMS"),
  ("bonus/sql/07_views.sql", "Bonus: views and public synonyms"),
@@ -20,7 +20,9 @@ FILES = [
  ("bonus/sql/09_users_synonyms.sql", "Bonus: demo users, proxy login, kiosk gateway (passwords come from the environment)"),
  ("bonus/sql/10_revoke_demo.sql", "Bonus: REVOKE demonstration"),
  ("bonus/sql/11_exit_fee.sql", "Bonus: FN_EXIT_FEE (the exit fee in PL/SQL)"),
- ("bonus/sql/12_kiosk.sql", "Bonus: pay-on-foot kiosk package PKG_KIOSK"),
+ ("bonus/sql/12_kiosk.sql", "Bonus: kiosk package PKG_KIOSK (pay by plate, and the QR pass flow: register, enter, quote)"),
+ ("bonus/sql/13_lot_map.sql", "Bonus: live lot map views V_LOT_MAP and V_MGR_LOT_MAP (read only)"),
+ ("bonus/sql/14_optimizer_stats.sql", "Bonus: optimizer statistics (DBMS_STATS) for query optimization"),
 ]
 W, H = A4
 FS, LH, LM, TM, BM = 6.6, 7.5, 34, 40, 34
@@ -41,7 +43,7 @@ c.setFont("Helvetica", 9.5)
 y = H - 84
 for t in ["Database Systems (CNC 314), E-JUST. Oracle Database Free. Schema owner PARKING.",
           "This printout is the SQL coding of R3 and of the Bonus, taken from the .sql files that built the database.",
-          "Run order on an empty database: 00, 01, 02, 03, 04, 05 (sample data, not printed: " + str(sum(1 for l in open(os.path.join(P, "r3/sql/05_sample_data.sql"), encoding="utf-8") if l.startswith("INSERT"))) + " INSERT lines), then 11, 06, 07, 07b, 08, 12, 09, 10.",
+          "Run order on an empty database: 00, 01, 02, 03, 04, 05 (sample data, not printed: " + str(sum(1 for l in open(os.path.join(P, "r3/sql/05_sample_data.sql"), encoding="utf-8") if l.startswith("INSERT"))) + " INSERT lines), then 11, 06, 07, 07b, 08, 13, 12, 14, 09 (as SYSTEM), 10. rebuild.sh runs exactly this order.",
           "The same files are in the folders r3/sql and bonus/sql. Section 'Database state' at the end shows SQL Developer screenshots of the built database."]:
     for part in textwrap.wrap(t, 108):
         c.drawString(LM, y, part); y -= 12

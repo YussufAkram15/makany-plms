@@ -2,7 +2,7 @@
 Checks: the quote equals FN_EXIT_FEE, the payment and its approved transaction are recorded against the kiosk, the session is closed and the space freed,
 a second payment is refused, bad input gets plain messages, a kiosk of another lot is refused, a rising fee is refused, and the kiosk can read nothing else.
 Run:  .venv/bin/python bonus/build/test_kiosk.py"""
-import os, sys
+import os, sys, threading
 import oracledb
 
 ROOT = str(__import__("pathlib").Path(__file__).resolve().parents[4])   # the folder that holds .env (four levels above build/)
@@ -45,6 +45,7 @@ def refused(label, fn, code):
         check(label, f"ORA-{code}" in str(e), str(e).split("\n")[0][:90])
 
 
+race_sid = None
 base_audit = val("SELECT NVL(MAX(audit_log_id),0) FROM audit_log")
 base_log = val("SELECT NVL(MAX(space_occupancy_log_id),0) FROM space_occupancy_log")
 # a real open walk-in session (no permit, no reservation) that owes something
@@ -61,7 +62,7 @@ try:
     exp_fee = float(val("SELECT fn_exit_fee(:s, fn_session_now(:s)) FROM dual", s=sid))
     check("the quote finds the car by plate (case and spaces ignored) and names its lot", lotname == val("SELECT lot_name FROM parking_lot WHERE parking_lot_id=:l", l=lot), lotname)
     check("the quoted fee equals FN_EXIT_FEE (to the cent, the clock moves seconds)", abs(float(fee) - exp_fee) < 0.011, f"{fee} vs {exp_fee}")
-    check("the quote adds the tax of the country (VAT)", abs(float(tax) - round(float(fee) * float(trate) / 100, 2)) < 0.006 and float(total) == float(fee) + float(tax), f"{fee} + {tax} = {total} {cur}")
+    check("the quote adds the tax of the country (VAT)", abs(float(tax) - round(float(fee) * float(trate) / 100, 2)) < 0.006 and abs(float(total) - (float(fee) + float(tax))) < 0.006, f"{fee} + {tax} = {total} {cur}")
     kc.execute("ALTER SESSION SET TIME_ZONE = '-12:00'")                    # the caller cannot change the clock the kiosk uses (review G-01)
     q_tz = quote(plate)
     kc.execute("ALTER SESSION SET TIME_ZONE = '+02:00'")
@@ -85,6 +86,17 @@ try:
     check("the session is closed", ex is not None)
     check("the space is not occupied any more", st != "OCCUPIED", st)
     refused("paying again for the same plate is refused (no open session)", lambda: pay(plate, kiosk, "CARD", total), "20130")
+    try:
+        pay(plate, kiosk, "CARD", total)
+        check("a car that has just left or paid gets that message, not 'no car here'", False, "accepted")
+    except oracledb.DatabaseError as e:
+        check("a car that has just left or paid gets that message, not 'no car here'", "just been paid or has left" in str(e), str(e).split("\n")[0][:90])
+    refused("a plate that never parked here still gets 'no car with this plate'", lambda: quote("ZZZ 0000"), "20130")
+    try:
+        quote("ZZZ 0000")
+        check("... with the plain no-car message", False, "accepted")
+    except oracledb.DatabaseError as e:
+        check("... with the plain no-car message", "No car with this plate" in str(e))
     # a stay that owes nothing (a permit) just leaves, and no payment is written
     prow = pc.execute("""SELECT v.plate_number, s.parking_session_id FROM parking_session s JOIN vehicle v ON v.vehicle_id=s.vehicle_id
                          WHERE s.exit_time IS NULL AND s.monthly_permit_id IS NOT NULL FETCH FIRST 1 ROWS ONLY""").fetchone()
@@ -108,6 +120,39 @@ try:
         check("the kiosk cannot change sessions directly", False, "allowed")
     except oracledb.DatabaseError as e:
         check("the kiosk cannot change sessions directly", "ORA-00942" in str(e) or "ORA-01031" in str(e))
+    # two kiosks pay for the same plate at the same moment: one payment, the other is refused after waiting for the lock
+    rr = pc.execute("""SELECT s.parking_session_id, v.plate_number, fn_lot_of_space(s.parking_space_id) FROM parking_session s JOIN vehicle v ON v.vehicle_id = s.vehicle_id
+                       WHERE s.exit_time IS NULL AND s.monthly_permit_id IS NULL AND s.reservation_id IS NULL AND s.parking_session_id <> :a
+                         AND NOT EXISTS (SELECT 1 FROM payment p WHERE p.parking_session_id = s.parking_session_id) AND fn_exit_fee(s.parking_session_id) > 0
+                       ORDER BY s.parking_session_id FETCH FIRST 1 ROWS ONLY""", a=sid).fetchone()
+    if rr:
+        race_sid = rr[0]
+        rk = val("SELECT kiosk_id FROM v_kiosks WHERE accepts_card='Y' AND lot_name=(SELECT lot_name FROM parking_lot WHERE parking_lot_id=:l) FETCH FIRST 1 ROWS ONLY", l=rr[2])
+        rtotal = float(quote(rr[1])[8]) + 50
+        K2 = oracledb.connect(user="KIOSK_GATE[DEMO_KIOSK]", password=env["KIOSK_PWD"], dsn=DSN)
+        outcome, gate = {}, threading.Barrier(2)
+
+        def racer(name, con):
+            c = con.cursor()
+            pid_, tot_ = c.var(oracledb.NUMBER), c.var(oracledb.NUMBER)
+            gate.wait()
+            try:
+                c.callproc("PARKING.PKG_KIOSK.PAY", [rr[1], rk, "CARD", rtotal, pid_, tot_])
+                outcome[name] = "paid"
+            except oracledb.DatabaseError as e:
+                outcome[name] = str(e).split("\n")[0][:100]
+            except Exception as e:                      # a thread must always leave a result, or the check below fails
+                outcome[name] = "crashed: " + repr(e)[:80]
+
+        ths = [threading.Thread(target=racer, args=("kiosk A", K)), threading.Thread(target=racer, args=("kiosk B", K2))]
+        [x.start() for x in ths]
+        [x.join() for x in ths]
+        K2.close()
+        n_pay = val("SELECT COUNT(*) FROM payment WHERE parking_session_id = :s", s=race_sid)
+        check("two kiosks paying for one plate at the same moment: exactly one payment is written, one kiosk is told it paid", n_pay == 1 and len(outcome) == 2 and list(outcome.values()).count("paid") == 1, f"{n_pay} payment(s); {outcome}")
+        check("... and the other kiosk gets a plain message (ORA-20130), not a raw Oracle error", len(outcome) == 2 and all(v == "paid" or "ORA-20130" in v for v in outcome.values()), str(outcome))
+    else:
+        check("two kiosks paying for one plate at the same moment (needs a second open walk-in stay that owes a fee)", False, "no such stay in the data")
     # a stay that the cashier already took payment for is not charged again (the cashier writes the payment, the driver then types the plate)
     o2 = pc.execute("SELECT s.parking_session_id, v.plate_number FROM parking_session s JOIN vehicle v ON v.vehicle_id=s.vehicle_id WHERE s.exit_time IS NULL AND s.parking_session_id <> :a AND s.monthly_permit_id IS NULL AND s.reservation_id IS NULL AND fn_exit_fee(s.parking_session_id) > 0 FETCH FIRST 1 ROWS ONLY", a=sid).fetchone()
     cashier_session = o2[0]
@@ -135,7 +180,7 @@ try:
 finally:
     # restore: payments, transactions, exit times, log and audit rows made by this test
     P.rollback()
-    both = (sid, prow[1] if "prow" in dir() and prow else sid)
+    both = (sid, prow[1] if "prow" in dir() and prow else sid) + ((race_sid,) if race_sid else ())
     P.rollback()                      # by session, not by time: the test only ever paid these
     for x in both:
         pc.execute("DELETE FROM payment_transaction WHERE payment_id IN (SELECT payment_id FROM payment WHERE parking_session_id = :s)", s=x)

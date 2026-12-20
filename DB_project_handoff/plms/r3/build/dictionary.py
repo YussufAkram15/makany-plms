@@ -14,7 +14,7 @@ from docx.shared import Pt, Mm, RGBColor
 ROOT = str(__import__("pathlib").Path(__file__).resolve().parents[4])   # the folder that holds .env (four levels above build/)
 PLMS = os.path.join(ROOT, "DB_project_handoff", "plms")
 M = json.load(open(os.path.join(PLMS, "r2", "model.json")))
-ER = json.load(open(os.path.join(PLMS, "r2", "er_conceptual.json")))
+ER = json.load(open(os.path.join(PLMS, "r2", "data", "er_conceptual.json")))
 C = json.load(open(os.path.join(ROOT, "review", "counts.json")))
 T = {e["name"]: e for e in M["entities"]}
 OUT = os.path.join(PLMS, "r3", "Makany_R3_data_dictionary.docx")
@@ -212,8 +212,18 @@ rows = [["Index", "Table", "Expression", "Rule"]]
 for i in M["indexes"]:
     rows.append([i["name"], i["table"], i["expression"], i["rule"]])
 table(rows, [48, 40, 110, 80], size=7)
-doc.add_heading("5.4 Other objects", 2)
-doc.add_paragraph("Everything below is read from the live database. The scripts are in r3/sql (01 to 05, 90) and bonus/sql (06 to 11).")
+doc.add_heading("5.4 Query-optimization indexes", 2)
+doc.add_paragraph("These 12 ordinary (non-unique) indexes are not needed by any rule. They give the optimizer a cheaper access path for the busiest queries (kiosk plate lookup, open stays, date ranges, tariff and reservation checks); "
+                  "03_indexes.sql creates them, and 14_optimizer_stats.sql gathers the statistics the optimizer uses to choose them. The execution plans that use them are in bonus/optimizer/plans.txt (Elmasri chapters 18 and 19).")
+rows = [["Index", "Table", "Columns or expression", "Why"]]
+_txt = open(os.path.join(PLMS, "r3", "sql", "03_indexes.sql"), encoding="utf-8").read()
+_txt = _txt[_txt.index("Query-optimization indexes"):]
+for why, name, tbl, expr in re.findall(r"-- ([^\n]*)\nCREATE INDEX (\w+) ON (\w+) \((.*)\);", _txt):
+    rows.append([name, tbl, expr, why])
+assert len(rows) == 13, len(rows)
+table(rows, [44, 38, 90, 106], size=7)
+doc.add_heading("5.5 Other objects", 2)
+doc.add_paragraph("Everything below is read from the live database. The scripts are in r3/sql (01 to 05, 90) and bonus/sql (06 to 14).")
 objs = []
 for typ, label in (("FUNCTION", "Functions"), ("PROCEDURE", "Procedures"), ("PACKAGE", "Packages")):
     cur.execute("select object_name from user_objects where object_type=:t order by 1", t=typ)

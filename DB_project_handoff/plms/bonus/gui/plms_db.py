@@ -31,6 +31,8 @@ SCREENS = {
     "DEMO_FLOOR": [("TICKET", "TICKET"), ("VALET_REQUEST", "VALET_REQUEST"), ("GATE_OVERRIDE", "GATE_OVERRIDE"), ("LOST_TICKET_REPORT", "LOST_TICKET_REPORT")],
     "DEMO_ANALYST": [],
 }
+# Live lot map (bonus/sql/13_lot_map.sql): which view each Oracle user's map reads. The manager's view is lot-scoped and has no plates.
+MAP_VIEWS = {"DEMO_ADMIN": "v_lot_map", "DEMO_CASHIER": "v_lot_map", "DEMO_FLOOR": "v_lot_map", "DEMO_MANAGER": "v_mgr_lot_map"}
 READ_ONLY_VIEWS = {"DEMO_FLOOR": ["v_session_state"],
                    "DEMO_ANALYST": ["v_report_occupancy_now", "v_report_revenue_monthly", "v_report_refunds", "v_report_unpaid_violations", "v_capacity"],
                    "DEMO_CUSTOMER": ["v_my_reservations", "v_my_permits", "v_my_sessions"]}
@@ -54,6 +56,7 @@ class Db:
         self.model = load_model()
         self.source = {}
         self.cache = {}
+        self.priv_cache = {}
 
     def close(self):
         try:
@@ -102,12 +105,14 @@ class Db:
 
     def privileges(self, table):
         """What Oracle lets this user do on the screen's relation (INSERT / UPDATE / DELETE): the GUI greys out the buttons Oracle would refuse."""
-        cur = self.con.cursor()
         r = self.source.get(table, table).upper()
-        cur.execute("""SELECT privilege FROM all_tab_privs WHERE table_schema = :o AND table_name = :t
-                       UNION SELECT privilege FROM role_tab_privs WHERE owner = :o AND table_name = :t
-                       UNION SELECT privilege FROM all_col_privs WHERE table_schema = :o AND table_name = :t""", o=SCHEMA, t=r)
-        return {x[0] for x in cur}
+        if r not in self.priv_cache:                      # one data-dictionary lookup per screen (Elmasri §19.7.3)
+            cur = self.con.cursor()
+            cur.execute("""SELECT privilege FROM all_tab_privs WHERE table_schema = :o AND table_name = :t
+                           UNION SELECT privilege FROM role_tab_privs WHERE owner = :o AND table_name = :t
+                           UNION SELECT privilege FROM all_col_privs WHERE table_schema = :o AND table_name = :t""", o=SCHEMA, t=r)
+            self.priv_cache[r] = {x[0] for x in cur}
+        return self.priv_cache[r]
 
     def pk_columns(self, table):
         return [c["name"] for c in self.columns(table) if c["pk"]]
@@ -164,7 +169,8 @@ class Db:
         cols = self.columns(table)
         pk = self.pk_columns(table)
         cur = self.con.cursor()
-        cur.execute(f"SELECT {', '.join(c['name'] for c in cols)} FROM {self.rel(table)} ORDER BY {', '.join(pk)} DESC FETCH FIRST {int(limit)} ROWS ONLY")
+        cur.arraysize = max(100, int(limit))
+        cur.execute(f"SELECT {', '.join(c['name'] for c in cols)} FROM {self.rel(table)} ORDER BY {', '.join(pk)} DESC FETCH FIRST :lim ROWS ONLY", lim=int(limit))
         return [c["name"] for c in cols], cur.fetchall()
 
     def insert(self, table, values):
@@ -219,6 +225,7 @@ class Db:
     # ----------------------------------------------------------------- read-only screens (customer's own rows, analyst's report views)
     def view_rows(self, view):
         cur = self.con.cursor()
+        cur.arraysize = 200
         cur.execute(f"SELECT * FROM {SCHEMA}.{view}")
         return [d[0].lower() for d in cur.description], cur.fetchall()
 

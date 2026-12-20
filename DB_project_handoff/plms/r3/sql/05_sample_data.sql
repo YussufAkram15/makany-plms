@@ -631,7 +631,7 @@ INSERT INTO VIOLATION_TYPE (violation_type_id, type_name, default_fine) VALUES (
 INSERT INTO VIOLATION_TYPE (violation_type_id, type_name, default_fine) VALUES (4, 'No valid ticket', 150);
 INSERT INTO VIOLATION_TYPE (violation_type_id, type_name, default_fine) VALUES (5, 'Wrong zone', 80);
 
--- EMPLOYEE (28 rows)
+-- EMPLOYEE (29 rows)
 INSERT INTO EMPLOYEE (employee_id, first_name, last_name, national_id, job_role, phone, email, hire_date, supervisor_id, parking_lot_id) VALUES (1, 'Reem', 'Farouk', '28611031965059', 'ADMIN', '011 1554 3576', 'reem.admin@masrparking.example.com', DATE '2024-12-09', NULL, NULL);
 INSERT INTO EMPLOYEE (employee_id, first_name, last_name, national_id, job_role, phone, email, hire_date, supervisor_id, parking_lot_id) VALUES (2, 'Heba', 'Kamel', '26609211993624', 'FINANCE', '010 8227 5782', 'heba.finance@masrparking.example.com', DATE '2024-09-19', NULL, NULL);
 INSERT INTO EMPLOYEE (employee_id, first_name, last_name, national_id, job_role, phone, email, hire_date, supervisor_id, parking_lot_id) VALUES (3, 'Mahmoud', 'Farouk', '26109112320636', 'ANALYST', '011 8243 3343', 'mahmoud.analyst@masrparking.example.com', DATE '2024-06-09', NULL, NULL);
@@ -660,6 +660,7 @@ INSERT INTO EMPLOYEE (employee_id, first_name, last_name, national_id, job_role,
 INSERT INTO EMPLOYEE (employee_id, first_name, last_name, national_id, job_role, phone, email, hire_date, supervisor_id, parking_lot_id) VALUES (26, 'Turki', 'Al-Shehri', '2803122576', 'ATTENDANT', '050 853 6482', 'turki21@gulfpark.example.com', DATE '2025-12-21', 23, 4);
 INSERT INTO EMPLOYEE (employee_id, first_name, last_name, national_id, job_role, phone, email, hire_date, supervisor_id, parking_lot_id) VALUES (27, 'Nasser', 'Al-Mutairi', '1927148113', 'ENFORCEMENT', '055 681 4459', 'nasser20@gulfpark.example.com', DATE '2025-08-20', 23, 4);
 INSERT INTO EMPLOYEE (employee_id, first_name, last_name, national_id, job_role, phone, email, hire_date, supervisor_id, parking_lot_id) VALUES (28, 'Majed', 'Al-Dossari', '1818742231', 'VALET', '058 672 5030', 'majed88@gulfpark.example.com', DATE '2025-04-12', 23, 4);
+INSERT INTO EMPLOYEE (employee_id, first_name, last_name, national_id, job_role, phone, email, hire_date, supervisor_id, parking_lot_id) VALUES (29, 'Samir', 'Hegazy', '29503163310055', 'MANAGER', '011 1069 9830', 'samir.manager@masrparking.example.com', DATE '2024-03-03', NULL, NULL);
 
 -- VIOLATION (22 rows)
 INSERT INTO VIOLATION (violation_id, violation_type_id, vehicle_id, parking_lot_id, employee_id, issued_at, fine_amount, location_note) VALUES (1, 1, 36, 3, 21, TIMESTAMP '2026-10-24 09:28:00', 100, 'Level 1');
@@ -774,6 +775,7 @@ INSERT INTO PAYMENT_TRANSACTION (payment_transaction_id, payment_id, attempt_tim
 INSERT INTO PAYMENT_TRANSACTION (payment_transaction_id, payment_id, attempt_time, txn_status, amount, gateway_ref) VALUES (907, 860, TIMESTAMP '2026-12-07 18:43:00', 'APPROVED', 200.00, 'GW0000860');
 
 -- PARKING_SESSION (1190 rows)
+ALTER TRIGGER trg_session_overlap DISABLE;
 INSERT INTO PARKING_SESSION (parking_session_id, vehicle_id, parking_space_id, tariff_id, reservation_id, monthly_permit_id, entry_time, exit_time) VALUES (1, 40, 2, 1, NULL, 13, TIMESTAMP '2026-10-01 00:39:00', TIMESTAMP '2026-10-01 09:39:00');
 INSERT INTO PARKING_SESSION (parking_session_id, vehicle_id, parking_space_id, tariff_id, reservation_id, monthly_permit_id, entry_time, exit_time) VALUES (2, 43, 12, 7, NULL, 15, TIMESTAMP '2026-10-01 07:53:00', TIMESTAMP '2026-10-01 14:53:00');
 INSERT INTO PARKING_SESSION (parking_session_id, vehicle_id, parking_space_id, tariff_id, reservation_id, monthly_permit_id, entry_time, exit_time) VALUES (3, 63, 26, 15, NULL, NULL, TIMESTAMP '2026-10-01 11:56:00', TIMESTAMP '2026-10-01 14:21:00');
@@ -1964,6 +1966,7 @@ INSERT INTO PARKING_SESSION (parking_session_id, vehicle_id, parking_space_id, t
 INSERT INTO PARKING_SESSION (parking_session_id, vehicle_id, parking_space_id, tariff_id, reservation_id, monthly_permit_id, entry_time, exit_time) VALUES (1188, 49, 1, 1, NULL, NULL, TIMESTAMP '2026-12-18 12:50:00', NULL);
 INSERT INTO PARKING_SESSION (parking_session_id, vehicle_id, parking_space_id, tariff_id, reservation_id, monthly_permit_id, entry_time, exit_time) VALUES (1189, 34, 21, 13, NULL, NULL, TIMESTAMP '2026-12-18 14:13:00', NULL);
 INSERT INTO PARKING_SESSION (parking_session_id, vehicle_id, parking_space_id, tariff_id, reservation_id, monthly_permit_id, entry_time, exit_time) VALUES (1190, 39, 5, 3, NULL, NULL, TIMESTAMP '2026-12-18 15:30:00', NULL);
+ALTER TRIGGER trg_session_overlap ENABLE;
 
 -- CHARGING_SESSION (24 rows)
 INSERT INTO CHARGING_SESSION (charging_session_id, parking_session_id, device_id, start_time, end_time, energy_kwh, charging_cost) VALUES (1, 238, 29, TIMESTAMP '2026-10-24 15:39:00', TIMESTAMP '2026-10-24 18:24:00', 20.7, 72.45);
@@ -3016,7 +3019,7 @@ INSERT INTO BLACKLIST (blacklist_id, vehicle_id, customer_id, employee_id, reaso
 INSERT INTO BLACKLIST (blacklist_id, vehicle_id, customer_id, employee_id, reason, added_at, lifted_at) VALUES (2, 32, NULL, 1, 'Gate damage', TIMESTAMP '2026-12-13 22:45:00', NULL);
 INSERT INTO BLACKLIST (blacklist_id, vehicle_id, customer_id, employee_id, reason, added_at, lifted_at) VALUES (3, 21, NULL, 1, 'Fake ticket', TIMESTAMP '2026-12-14 13:16:00', TIMESTAMP '2026-12-14 19:16:00');
 
--- USER_ACCOUNT (22 rows)
+-- USER_ACCOUNT (26 rows)
 INSERT INTO USER_ACCOUNT (user_account_id, username, password_hash, employee_id, customer_id, account_status, created_at, last_login_at) VALUES (1, 'emp001', 'fdedd79d22989deb5e46fa6c486cd4024a6ab173bc6ef0d97a225377bb93fb70', 1, NULL, 'ACTIVE', TIMESTAMP '2026-09-01 09:00:00', TIMESTAMP '2026-12-18 15:30:00');
 INSERT INTO USER_ACCOUNT (user_account_id, username, password_hash, employee_id, customer_id, account_status, created_at, last_login_at) VALUES (2, 'emp002', '3cc108ce949504082b0da467018dbf0c8433744189f75940df230684afe81c8a', 2, NULL, 'ACTIVE', TIMESTAMP '2026-09-01 09:00:00', TIMESTAMP '2026-12-18 10:30:00');
 INSERT INTO USER_ACCOUNT (user_account_id, username, password_hash, employee_id, customer_id, account_status, created_at, last_login_at) VALUES (3, 'emp003', '48dbda9b1850450f4f270f2c7e22e3e5e954bc39b0f68a549b62df4e96bb8f6f', 3, NULL, 'ACTIVE', TIMESTAMP '2026-09-01 09:00:00', TIMESTAMP '2026-12-18 05:30:00');
@@ -3039,6 +3042,10 @@ INSERT INTO USER_ACCOUNT (user_account_id, username, password_hash, employee_id,
 INSERT INTO USER_ACCOUNT (user_account_id, username, password_hash, employee_id, customer_id, account_status, created_at, last_login_at) VALUES (20, 'cust010', '659b0a3c57be50c47db1363268e26627591d458a51ea265359f51af104ca4bc4', NULL, 10, 'ACTIVE', TIMESTAMP '2026-09-05 11:00:00', TIMESTAMP '2026-12-17 15:30:00');
 INSERT INTO USER_ACCOUNT (user_account_id, username, password_hash, employee_id, customer_id, account_status, created_at, last_login_at) VALUES (21, 'cust011', 'fb23f926ccd8451d49f256d4473ddb794ca951c3fa56f8266a6de4d0328e1376', NULL, 11, 'ACTIVE', TIMESTAMP '2026-09-05 11:00:00', TIMESTAMP '2026-12-16 15:30:00');
 INSERT INTO USER_ACCOUNT (user_account_id, username, password_hash, employee_id, customer_id, account_status, created_at, last_login_at) VALUES (22, 'cust012', '17bba1673c9db42666726d7455244b25c1cfa65950ca5416a3be80510f6d9dc5', NULL, 12, 'ACTIVE', TIMESTAMP '2026-09-05 11:00:00', TIMESTAMP '2026-12-15 15:30:00');
+INSERT INTO USER_ACCOUNT (user_account_id, username, password_hash, employee_id, customer_id, account_status, created_at, last_login_at) VALUES (23, 'emp011', 'fc5b242aa81fa37b2664b31dcc1a2c003c1ebabb3a11069a54a04ecb5f5e6d95', 11, NULL, 'ACTIVE', TIMESTAMP '2026-09-01 09:00:00', TIMESTAMP '2026-12-16 02:30:00');
+INSERT INTO USER_ACCOUNT (user_account_id, username, password_hash, employee_id, customer_id, account_status, created_at, last_login_at) VALUES (24, 'emp017', '848e3441fd6ad53f6c4e35826f21f390d9afbaff2d31dd72bb32d7b675702ef5', 17, NULL, 'ACTIVE', TIMESTAMP '2026-09-01 09:00:00', TIMESTAMP '2026-12-15 20:30:00');
+INSERT INTO USER_ACCOUNT (user_account_id, username, password_hash, employee_id, customer_id, account_status, created_at, last_login_at) VALUES (25, 'emp023', 'f1bc51a394ae99c841605183bb717d7bcc85688e05192b895f65724b358c0227', 23, NULL, 'ACTIVE', TIMESTAMP '2026-09-01 09:00:00', TIMESTAMP '2026-12-15 14:30:00');
+INSERT INTO USER_ACCOUNT (user_account_id, username, password_hash, employee_id, customer_id, account_status, created_at, last_login_at) VALUES (26, 'emp029', '42a671e28577371be4b647d4e0ee936a4dec325c7c836df770db9ed3f30688a1', 29, NULL, 'ACTIVE', TIMESTAMP '2026-09-01 09:00:00', TIMESTAMP '2026-12-15 08:30:00');
 
 -- TICKET (1190 rows)
 INSERT INTO TICKET (ticket_id, parking_session_id, ticket_number, ticket_status) VALUES (1, 1, 'TK-000001', 'ACTIVE');

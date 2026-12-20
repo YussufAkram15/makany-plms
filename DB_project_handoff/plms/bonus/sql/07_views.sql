@@ -21,13 +21,14 @@ SELECT s.parking_session_id, s.vehicle_id, s.parking_space_id, s.entry_time, s.e
        CASE WHEN s.exit_time IS NULL THEN 'OPEN' ELSE 'CLOSED' END AS session_state
 FROM parking_session s;
 
-CREATE OR REPLACE VIEW v_reservation_state AS     -- reservation_state
+CREATE OR REPLACE VIEW v_reservation_state AS     -- reservation_state (Semantic Query Optimization: UK_PARKING_SESSI_RESERVATION_I guarantees at most 1 session per reservation)
 SELECT r.reservation_id, r.customer_id, r.parking_space_id, r.start_time, r.end_time, r.cancelled_at,
        CASE WHEN r.cancelled_at IS NOT NULL THEN 'CANCELLED'
-            WHEN EXISTS (SELECT 1 FROM parking_session s WHERE s.reservation_id = r.reservation_id) THEN 'USED'
+            WHEN s.parking_session_id IS NOT NULL THEN 'USED'
             WHEN r.end_time < fn_now THEN 'NO_SHOW'
             ELSE 'BOOKED' END AS reservation_state
-FROM reservation r;
+FROM reservation r
+LEFT JOIN parking_session s ON s.reservation_id = r.reservation_id;
 
 CREATE OR REPLACE VIEW v_permit_status AS     -- is_expired
 SELECT m.monthly_permit_id, m.subscription_plan_id, m.customer_id, m.corporate_account_id, m.start_date, m.end_date, m.permit_status,
@@ -44,22 +45,30 @@ SELECT c.coupon_id, c.coupon_code, c.max_uses, c.expiry_date, COUNT(p.payment_id
 FROM coupon c LEFT JOIN payment p ON p.coupon_id = c.coupon_id
 GROUP BY c.coupon_id, c.coupon_code, c.max_uses, c.expiry_date;
 
-CREATE OR REPLACE VIEW v_allocation_quota AS     -- quota_used
+CREATE OR REPLACE VIEW v_allocation_quota AS     -- quota_used (unnested via LEFT JOIN pre-aggregation)
 SELECT a.corporate_allocation_id, a.corporate_account_id, a.parking_lot_id, a.space_quota,
-       (SELECT COUNT(*) FROM monthly_permit m JOIN subscription_plan pl ON pl.subscription_plan_id = m.subscription_plan_id
-         WHERE m.corporate_account_id = a.corporate_account_id AND pl.parking_lot_id = a.parking_lot_id
-           AND m.permit_status = 'ACTIVE' AND m.end_date >= TRUNC(CAST(fn_now AS DATE))) AS quota_used
-FROM corporate_allocation a;
+       NVL(q.quota_used, 0) AS quota_used
+FROM corporate_allocation a
+LEFT JOIN (
+  SELECT m.corporate_account_id, pl.parking_lot_id, COUNT(*) AS quota_used
+  FROM monthly_permit m
+  JOIN subscription_plan pl ON pl.subscription_plan_id = m.subscription_plan_id
+  WHERE m.corporate_account_id IS NOT NULL
+    AND m.permit_status = 'ACTIVE'
+    AND m.end_date >= TRUNC(CAST(fn_now AS DATE))
+  GROUP BY m.corporate_account_id, pl.parking_lot_id
+) q ON q.corporate_account_id = a.corporate_account_id AND q.parking_lot_id = a.parking_lot_id;
 
 CREATE OR REPLACE VIEW v_waitlist_position AS     -- waitlist_position
 SELECT w.waitlist_id, w.subscription_plan_id, w.customer_id, w.requested_at,
        ROW_NUMBER() OVER (PARTITION BY w.subscription_plan_id ORDER BY w.requested_at) AS waitlist_position
 FROM waitlist w WHERE w.waitlist_status = 'WAITING';
 
-CREATE OR REPLACE VIEW v_ticket_lost AS     -- is_lost
+CREATE OR REPLACE VIEW v_ticket_lost AS     -- is_lost (Semantic Query Optimization: UK_LOST_TICKET_REPOR_TICKET_ID guarantees at most 1 report per ticket)
 SELECT t.ticket_id, t.parking_session_id, t.ticket_number, t.ticket_status,
-       CASE WHEN EXISTS (SELECT 1 FROM lost_ticket_report r WHERE r.ticket_id = t.ticket_id) THEN 'Y' ELSE 'N' END AS is_lost
-FROM ticket t;
+       CASE WHEN r.ticket_id IS NOT NULL THEN 'Y' ELSE 'N' END AS is_lost
+FROM ticket t
+LEFT JOIN lost_ticket_report r ON r.ticket_id = t.ticket_id;
 
 CREATE OR REPLACE VIEW v_invoice_total AS     -- invoice_total
 SELECT i.invoice_id, i.invoice_number, i.customer_id, i.corporate_account_id, i.issue_date, i.due_date,
@@ -78,23 +87,41 @@ JOIN parking_zone z   ON z.parking_level_id = lv.parking_level_id
 LEFT JOIN parking_space s ON s.parking_zone_id = z.parking_zone_id
 GROUP BY l.parking_lot_id, l.lot_name, lv.parking_level_id, lv.level_number, z.parking_zone_id, z.zone_code;
 
-CREATE OR REPLACE VIEW v_device_service AS     -- last_service_date
+CREATE OR REPLACE VIEW v_device_service AS     -- last_service_date (unnested via LEFT JOIN pre-aggregation)
 SELECT d.device_id, d.device_kind, d.serial_number, d.device_status, d.parking_lot_id,
-       (SELECT MAX(ml.visit_time) FROM maintenance_log ml JOIN maintenance_task mt ON mt.maintenance_task_id = ml.maintenance_task_id
-         WHERE mt.device_id = d.device_id) AS last_service_date
-FROM device d;
+       svc.last_service_date
+FROM device d
+LEFT JOIN (
+  SELECT mt.device_id, MAX(ml.visit_time) AS last_service_date
+  FROM maintenance_log ml
+  JOIN maintenance_task mt ON mt.maintenance_task_id = ml.maintenance_task_id
+  WHERE mt.device_id IS NOT NULL
+  GROUP BY mt.device_id
+) svc ON svc.device_id = d.device_id;
 
-CREATE OR REPLACE VIEW v_violation_status AS     -- payment_status
+CREATE OR REPLACE VIEW v_violation_status AS     -- payment_status (Semantic Query Optimization: UK_PAYMENT_VIOLATION_ID guarantees at most 1 payment per violation)
 SELECT v.violation_id, v.violation_type_id, v.vehicle_id, v.parking_lot_id, v.issued_at, v.fine_amount,
-       CASE WHEN EXISTS (SELECT 1 FROM payment p WHERE p.violation_id = v.violation_id) THEN 'PAID' ELSE 'UNPAID' END AS payment_status
-FROM violation v;
+       CASE WHEN p.violation_id IS NOT NULL THEN 'PAID' ELSE 'UNPAID' END AS payment_status
+FROM violation v
+LEFT JOIN payment p ON p.violation_id = v.violation_id;
 
-CREATE OR REPLACE VIEW v_drawer_expected AS     -- expected_balance (BR-18)
+CREATE OR REPLACE VIEW v_drawer_expected AS     -- expected_balance (BR-18; unnested via LEFT JOIN pre-aggregation)
 SELECT d.cash_drawer_session_id, d.gate_id, d.cashier_id, d.opened_at, d.closed_at, d.opening_balance, d.counted_balance,
-       d.opening_balance
-       + NVL((SELECT SUM(p.base_amount - p.discount_value + p.tax_amount) FROM payment p WHERE p.cash_drawer_session_id = d.cash_drawer_session_id), 0)
-       - NVL((SELECT SUM(r.refund_amount) FROM refund r JOIN payment p ON p.payment_id = r.payment_id WHERE p.cash_drawer_session_id = d.cash_drawer_session_id), 0) AS expected_balance
-FROM cash_drawer_session d;
+       d.opening_balance + NVL(pay.cash_in, 0) - NVL(ref.cash_out, 0) AS expected_balance
+FROM cash_drawer_session d
+LEFT JOIN (
+  SELECT cash_drawer_session_id, SUM(base_amount - discount_value + tax_amount) AS cash_in
+  FROM payment
+  WHERE cash_drawer_session_id IS NOT NULL
+  GROUP BY cash_drawer_session_id
+) pay ON pay.cash_drawer_session_id = d.cash_drawer_session_id
+LEFT JOIN (
+  SELECT p.cash_drawer_session_id, SUM(r.refund_amount) AS cash_out
+  FROM refund r
+  JOIN payment p ON p.payment_id = r.payment_id
+  WHERE p.cash_drawer_session_id IS NOT NULL
+  GROUP BY p.cash_drawer_session_id
+) ref ON ref.cash_drawer_session_id = d.cash_drawer_session_id;
 
 CREATE OR REPLACE VIEW v_space_log_previous AS     -- previous status, with LAG
 SELECT l.space_occupancy_log_id, l.parking_space_id, l.changed_at, l.new_status,
@@ -108,25 +135,32 @@ FROM parking_lot l JOIN parking_level lv ON lv.parking_lot_id = l.parking_lot_id
 JOIN parking_zone z ON z.parking_level_id = lv.parking_level_id JOIN parking_space s ON s.parking_zone_id = z.parking_zone_id
 GROUP BY l.lot_name, z.zone_code, s.space_status;
 
-CREATE OR REPLACE VIEW v_report_revenue_monthly AS     -- the same figures as R4 report 3b: session, reservation, permit and fine payments
-WITH pay_lot AS (
-  SELECT p.payment_id, p.created_at, p.base_amount - p.discount_value + p.tax_amount AS total, lv.parking_lot_id
-    FROM payment p JOIN parking_session s ON s.parking_session_id = p.parking_session_id JOIN parking_space sp ON sp.parking_space_id = s.parking_space_id
-    JOIN parking_zone z ON z.parking_zone_id = sp.parking_zone_id JOIN parking_level lv ON lv.parking_level_id = z.parking_level_id
-  UNION ALL
-  SELECT p.payment_id, p.created_at, p.base_amount - p.discount_value + p.tax_amount, lv.parking_lot_id
-    FROM payment p JOIN reservation r ON r.reservation_id = p.reservation_id JOIN parking_space sp ON sp.parking_space_id = r.parking_space_id
-    JOIN parking_zone z ON z.parking_zone_id = sp.parking_zone_id JOIN parking_level lv ON lv.parking_level_id = z.parking_level_id
-  UNION ALL
-  SELECT p.payment_id, p.created_at, p.base_amount - p.discount_value + p.tax_amount, pl.parking_lot_id
-    FROM payment p JOIN monthly_permit mp ON mp.monthly_permit_id = p.monthly_permit_id JOIN subscription_plan pl ON pl.subscription_plan_id = mp.subscription_plan_id
-  UNION ALL
-  SELECT p.payment_id, p.created_at, p.base_amount - p.discount_value + p.tax_amount, v.parking_lot_id
-    FROM payment p JOIN violation v ON v.violation_id = p.violation_id)
-SELECT l.lot_name, cu.currency_code, TO_CHAR(pl.created_at, 'YYYY-MM') AS month, COUNT(*) AS payments, SUM(pl.total) AS revenue
-FROM pay_lot pl JOIN parking_lot l ON l.parking_lot_id = pl.parking_lot_id
-JOIN district d ON d.district_id = l.district_id JOIN city ci ON ci.city_id = d.city_id JOIN country co ON co.country_id = ci.country_id JOIN currency cu ON cu.currency_id = co.currency_id
-GROUP BY l.lot_name, cu.currency_code, TO_CHAR(pl.created_at, 'YYYY-MM');
+CREATE OR REPLACE VIEW v_report_revenue_monthly AS     -- session, reservation, permit and fine payments in one pass (exclusive arc: a payment belongs to exactly one of them)
+WITH lot_of_space AS (
+  SELECT sp.parking_space_id, lv.parking_lot_id
+  FROM parking_space sp
+  JOIN parking_zone z   ON z.parking_zone_id   = sp.parking_zone_id
+  JOIN parking_level lv ON lv.parking_level_id = z.parking_level_id),
+monthly_lot AS (
+  SELECT COALESCE(los.parking_lot_id, pl.parking_lot_id, v.parking_lot_id) AS parking_lot_id,
+         TO_CHAR(p.created_at, 'YYYY-MM') AS month,
+         COUNT(*) AS payments,
+         SUM(p.base_amount - p.discount_value + p.tax_amount) AS revenue
+  FROM payment p
+  LEFT JOIN parking_session s    ON s.parking_session_id    = p.parking_session_id
+  LEFT JOIN reservation r        ON r.reservation_id        = p.reservation_id
+  LEFT JOIN lot_of_space los     ON los.parking_space_id    = COALESCE(s.parking_space_id, r.parking_space_id)
+  LEFT JOIN monthly_permit mp    ON mp.monthly_permit_id    = p.monthly_permit_id
+  LEFT JOIN subscription_plan pl ON pl.subscription_plan_id = mp.subscription_plan_id
+  LEFT JOIN violation v          ON v.violation_id          = p.violation_id
+  GROUP BY COALESCE(los.parking_lot_id, pl.parking_lot_id, v.parking_lot_id), TO_CHAR(p.created_at, 'YYYY-MM'))
+SELECT l.lot_name, cu.currency_code, ml.month, ml.payments, ml.revenue
+FROM monthly_lot ml
+JOIN parking_lot l ON l.parking_lot_id = ml.parking_lot_id
+JOIN district d    ON d.district_id    = l.district_id
+JOIN city ci       ON ci.city_id       = d.city_id
+JOIN country co    ON co.country_id    = ci.country_id
+JOIN currency cu   ON cu.currency_id   = co.currency_id;
 
 CREATE OR REPLACE VIEW v_report_refunds AS
 SELECT p.payment_method, COUNT(*) AS payments, SUM(p.base_amount - p.discount_value + p.tax_amount) AS paid,

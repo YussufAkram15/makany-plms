@@ -21,7 +21,7 @@ CREATE UNIQUE INDEX UX_ALLOCATION_OPEN ON CORPORATE_ALLOCATION (CASE WHEN end_da
 -- A customer waits for a plan at most once at a time.
 CREATE UNIQUE INDEX UX_WAITLIST_WAITING ON WAITLIST (CASE WHEN waitlist_status = 'WAITING' THEN subscription_plan_id END, CASE WHEN waitlist_status = 'WAITING' THEN customer_id END);
 
--- Indexes on foreign-key columns that no primary key or UNIQUE constraint already starts with (speeds up joins and parent deletes)
+-- Indexes on foreign-key columns that no primary key or UNIQUE constraint or query-optimization index (below) already starts with (speeds up joins and parent deletes)
 CREATE INDEX IX_PARKING_OPERATOR_COUNTRY_ID ON PARKING_OPERATOR (country_id);
 CREATE INDEX IX_PARKING_OPERA_HEAD_OFFICE_I ON PARKING_OPERATOR (head_office_id);
 CREATE INDEX IX_COUNTRY_CURRENCY_ID ON COUNTRY (currency_id);
@@ -39,7 +39,6 @@ CREATE INDEX IX_GATE_OVERRIDE_GATE_ID ON GATE_OVERRIDE (gate_id);
 CREATE INDEX IX_GATE_OVERRIDE_EMPLOYEE_ID ON GATE_OVERRIDE (employee_id);
 CREATE INDEX IX_GATE_OVERRIDE_PARKING_SESSI ON GATE_OVERRIDE (parking_session_id);
 CREATE INDEX IX_MAINTENANCE_TASK_DEVICE_ID ON MAINTENANCE_TASK (device_id);
-CREATE INDEX IX_MAINTENANCE_T_PARKING_SPACE ON MAINTENANCE_TASK (parking_space_id);
 CREATE INDEX IX_MAINTENANCE_L_MAINTENANCE_T ON MAINTENANCE_LOG (maintenance_task_id);
 CREATE INDEX IX_MAINTENANCE_LOG_EMPLOYEE_ID ON MAINTENANCE_LOG (employee_id);
 CREATE INDEX IX_CORPORATE_ALL_PARKING_LOT_I ON CORPORATE_ALLOCATION (parking_lot_id);
@@ -58,17 +57,14 @@ CREATE INDEX IX_PARKING_SESSION_TARIFF_ID ON PARKING_SESSION (tariff_id);
 CREATE INDEX IX_PARKING_SESSI_MONTHLY_PERMI ON PARKING_SESSION (monthly_permit_id);
 CREATE INDEX IX_LOST_TICKET_REP_EMPLOYEE_ID ON LOST_TICKET_REPORT (employee_id);
 CREATE INDEX IX_VALET_REQUEST_EMPLOYEE_ID ON VALET_REQUEST (employee_id);
-CREATE INDEX IX_SPACE_OCCUPAN_PARKING_SPACE ON SPACE_OCCUPANCY_LOG (parking_space_id);
 CREATE INDEX IX_SPACE_OCCUPANCY_L_DEVICE_ID ON SPACE_OCCUPANCY_LOG (device_id);
 CREATE INDEX IX_VEHICLE_TYPE__VEHICLE_TYPE_ ON VEHICLE_TYPE_RATE (vehicle_type_id);
-CREATE INDEX IX_PEAK_PERIOD_TARIFF_ID ON PEAK_PERIOD (tariff_id);
 CREATE INDEX IX_EVENT_ALLOCAT_PARKING_LOT_I ON EVENT_ALLOCATION (parking_lot_id);
 CREATE INDEX IX_COUPON_DISCOUNT_ID ON COUPON (discount_id);
 CREATE INDEX IX_VALIDATION_VOUC_MERCHANT_ID ON VALIDATION_VOUCHER (merchant_id);
 CREATE INDEX IX_VALIDATION_VO_PARKING_SESSI ON VALIDATION_VOUCHER (parking_session_id);
 CREATE INDEX IX_RESERVATION_CUSTOMER_ID ON RESERVATION (customer_id);
 CREATE INDEX IX_RESERVATION_VEHICLE_ID ON RESERVATION (vehicle_id);
-CREATE INDEX IX_RESERVATION_PARKING_SPACE_I ON RESERVATION (parking_space_id);
 CREATE INDEX IX_MONTHLY_PERMI_SUBSCRIPTION_ ON MONTHLY_PERMIT (subscription_plan_id);
 CREATE INDEX IX_MONTHLY_PERMIT_CUSTOMER_ID ON MONTHLY_PERMIT (customer_id);
 CREATE INDEX IX_MONTHLY_PERMI_CORPORATE_ACC ON MONTHLY_PERMIT (corporate_account_id);
@@ -108,3 +104,29 @@ CREATE INDEX IX_NOTIFICATION_RESERVATION_ID ON NOTIFICATION (reservation_id);
 CREATE INDEX IX_NOTIFICATION_MONTHLY_PERMIT ON NOTIFICATION (monthly_permit_id);
 CREATE INDEX IX_NOTIFICATION_VIOLATION_ID ON NOTIFICATION (violation_id);
 CREATE INDEX IX_AUDIT_LOG_USER_ACCOUNT_ID ON AUDIT_LOG (user_account_id);
+
+-- Query-optimization indexes (Elmasri 7th ed. §18.3.1 and §18.3.2: S6 secondary index, S7b functional index, S9 composite index; §19.7.4): composite, partial, and function-based (all non-unique)
+-- S7b functional index: kiosk plate lookup ignoring case and spaces
+CREATE INDEX IX_VEHICLE_PLATE_NORM ON VEHICLE (REPLACE(UPPER(plate_number), ' ', ''));
+-- S7b functional index with CASE (sparse): only currently open sessions by vehicle
+CREATE INDEX IX_SESSION_OPEN_VEH ON PARKING_SESSION (CASE WHEN exit_time IS NULL THEN vehicle_id END);
+-- S7b functional index with CASE (sparse): only currently open sessions by space
+CREATE INDEX IX_SESSION_OPEN_SPACE ON PARKING_SESSION (CASE WHEN exit_time IS NULL THEN parking_space_id END);
+-- S9 composite index: 30-day occupancy and duration reports
+CREATE INDEX IX_SESSION_TIME_RANGE ON PARKING_SESSION (exit_time, entry_time, parking_space_id);
+-- S9 composite index (descending, top-1): latest occupancy status per space without sort
+CREATE INDEX IX_OCC_LOG_SPACE_TIME ON SPACE_OCCUPANCY_LOG (parking_space_id, changed_at DESC, space_occupancy_log_id DESC);
+-- S9 composite index: 15-minute failed-login lockout lookup
+CREATE INDEX IX_AUDIT_LOG_LOOKUP ON AUDIT_LOG (table_name, column_name, record_id, changed_at);
+-- S6 B+-tree secondary index, range: date-windowed revenue reports (Report 3a)
+CREATE INDEX IX_PAYMENT_CREATED_AT ON PAYMENT (created_at);
+-- S9 composite index: peak surcharge lookup in fn_block_price
+CREATE INDEX IX_PEAK_PERIOD_TARIFF_WD ON PEAK_PERIOD (tariff_id, weekday);
+-- S9 composite index: expiring/active permits (Report 12, R10/R12)
+CREATE INDEX IX_PERMIT_STATUS_END ON MONTHLY_PERMIT (permit_status, end_date);
+-- S9 composite index: reservation overlap & space-status checks
+CREATE INDEX IX_RES_SPACE_TIME ON RESERVATION (parking_space_id, cancelled_at, start_time, end_time);
+-- S9 composite index: open maintenance check in fn_space_status
+CREATE INDEX IX_MAINT_SPACE_STATUS ON MAINTENANCE_TASK (parking_space_id, task_status);
+-- S9 composite index: active tariff lookup (valid_to IS NULL)
+CREATE INDEX IX_TARIFF_ZONE_VALID ON TARIFF (parking_zone_id, valid_to);

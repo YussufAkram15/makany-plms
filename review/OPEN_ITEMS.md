@@ -2,7 +2,7 @@
 
 Status words: **Partly** = changed but not complete, **Open** = not changed (many are limits stated in the Bonus report), **Not checked**. Everything marked Fixed is left out, and so are Low-severity items (about 40 small polish items: wording, layout, optional model answers). The full review reports (evidence, what was checked) are kept by the author; ask if you need one.
 
-Last updated 19 Dec 2026.
+Last updated 20 Dec 2026 (evening).
 
 ## R1 SRS and spec (01_srs_spec)
 
@@ -53,7 +53,7 @@ Last updated 19 Dec 2026.
 
 | ID | Severity | Status | Finding | Note |
 |---|---|---|---|---|
-| E-01 | High | Partly | Re-running the SQL "as of" the TA day (22 Dec 10:45) gives different results from the printed images. **3a**: 55 rows become 40 (t | All 18 screenshots re-taken in SQL Developer on 19 Dec. Reports 1, 2, 3a, 11, 12, 13, 16 depend on the date: re-take on Mon 21 Dec (script exists, about 3 minutes). |
+| E-01 | High | Partly | Re-running the SQL "as of" the TA day (22 Dec 10:45) gives different results from the printed images. **3a**: 55 rows become 40 (t | All 18 screenshots re-taken in SQL Developer on 20 Dec. Only 3a, 11, 12, 13, 16 use the date (checked 20 Dec: 1 and 2 give the same rows as of 22 Dec); a retake cannot match a live run on the TA day, so R4 says that another day gives other rows. No retake planned. |
 
 ## Fees and payments (06_fee_payments)
 
@@ -115,3 +115,17 @@ Last updated 19 Dec 2026.
 |---|---|---|---|---|
 | K-03 | Medium | Partly | The container shows Cairo time (SYSTIMESTAMP +02:00, DBTIMEZONE +00:00), but only because `/etc/localtime` was changed by hand ins | README_database.md now says the container must run on Cairo time (TZ or /etc/localtime) and how to check it. R4 reports still use SYSDATE (stated, not changed). |
 | K-07, K-08, K-10 |  | Open |  | Low items not worked on. |
+
+## Added 20 Dec 2026 (query optimization, QR pass, kiosk)
+
+| ID | Severity | Status | Finding | Note |
+|---|---|---|---|---|
+| L-01 | Medium | Open | The QR code is the text `MAKANY-QR|customer id|plate`; anyone who knows an id and a plate can type a valid code (the scanner has a manual box). | Accepted by the project lead: an extra for the Bonus, not stated in the printed report. A fix would be a random token per customer (new column `CUSTOMER.QR_TOKEN`). |
+| L-02 | Low | Open | Kiosk registration creates every vehicle as the first vehicle model (a sedan); an SUV, van or motorcycle is priced as a sedan. | In decisions.md. |
+| L-03 | Low | Open | R25 and `fn_space_status` use the Cairo clock; for the Riyadh lot the protection of a booked space starts one hour late. | Old limit, now also reached by the QR entry. |
+| L-04 | Low | Open | R4 reports 3a and 16 use SYSDATE and return no rows after the last date of the sample data. | Changing them means new screenshots and algebra. |
+| L-05 | Low | Partly | Run on a display on 20 Dec (late): the kiosk QR flow end to end (registration with phone, entry, the fee, payment, a refused code, the scanner window; `bonus/build/shots_qr.py`, screens 11 to 17) and the staff GUI smoke test (`smoke_gui.py`) both pass; the webcam opened and showed a picture. NOT done: a real e-mail send (the screenshot run replaces the sender by a stub), and reading a QR code from the camera. | One real send to your own address would close it. |
+| L-06 | Low | Open | `QR_ENTER` holds the lock on spaces it skipped until the end of its transaction; a booking with only a declined payment or a permit vehicle added after the entry date gives a raw R06/R07 error. | Reviewer finding, Low. |
+| L-07 | Low | Open | The e-mail sender account and app password are in the local `.env` of one machine (never committed); the demo works only on that machine. | Decide which computer runs the demo; revoke the app password after the demo. |
+| L-09 | Low | Fixed | A stay exactly 3 hours old sits on a price-band edge (bands 0-60, 60-180, 180-480): the fee changes between a quote and a payment seconds later, and the kiosk correctly says "the fee went up". The first QR tests and screenshots used 3 hours and failed on this. | They now use 2 hours (the middle of a band). |
+| L-08 | Low | Fixed | KAHRABH's speed claims (5 to 17 times) were measured: the views return the same rows in about the same time. | `bonus/build/measure_optimizer.py`, `bonus/optimizer/README.md`. |

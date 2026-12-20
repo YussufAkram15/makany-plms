@@ -15,8 +15,10 @@ import oracledb
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plms_db as pdb
+import plms_lotmap
 
 from plms_brand import ASSETS, CHARCOAL, GREEN, MIST, RED, SLATE, TEAL, TEAL_DARK, WHITE, logo, oracle_message, style_tables, zebra
+from plms_qr import issue_and_email_qr_pass_async
 
 
 def col_width(c):
@@ -116,7 +118,56 @@ class TableTab:
 
     # ---- DML
     def insert(self):
-        self.run("INSERT", lambda: self.db.insert(self.table, self.form()))
+        form_data = self.form()
+        def _do_insert():
+            n = self.db.insert(self.table, form_data)
+            if n and self.table == "CUSTOMER" and form_data.get("email", "").strip():
+                self._auto_email_customer_qr(form_data)
+            return n
+        self.run("INSERT", _do_insert)
+
+    def _auto_email_customer_qr(self, form_data):
+        """Automatically generate and email a Makany QR pass when a new CUSTOMER is registered in the staff GUI."""
+        email = form_data.get("email", "").strip()
+        name = f"{form_data.get('first_name', '').strip()} {form_data.get('last_name', '').strip()}".strip() or "Driver"
+        try:
+            cur = self.db.con.cursor()
+            cur.execute(f"SELECT customer_id FROM {pdb.SCHEMA}.customer WHERE LOWER(email) = LOWER(:e) FETCH FIRST 1 ROWS ONLY", e=email)
+            row = cur.fetchone()
+            if not row:
+                return
+            cid = int(row[0])
+            cur.execute(
+                f"SELECT v.plate_number FROM {pdb.SCHEMA}.customer_vehicle cv "
+                f"JOIN {pdb.SCHEMA}.vehicle v ON v.vehicle_id = cv.vehicle_id "
+                f"WHERE cv.customer_id = :c AND cv.end_date IS NULL FETCH FIRST 1 ROWS ONLY",
+                c=cid,
+            )
+            vrow = cur.fetchone()
+        except Exception:
+            return
+        if not vrow:                       # a new customer has no vehicle yet: a pass without a plate would never be accepted at the gate
+            return
+        plate = vrow[0]
+        result = {}
+
+        def _done(ok, _path, msg):         # runs in the worker thread: only store the result, Tkinter is touched by the main thread (poll below)
+            result["r"] = (ok, msg)
+
+        def _poll():
+            try:
+                if not self.tree.winfo_exists():
+                    return
+                if "r" in result:
+                    ok, msg = result["r"]
+                    self.status(f"INSERT: 1 row(s). {msg}", ok=ok)
+                else:
+                    self.tree.after(300, _poll)
+            except Exception:
+                pass
+
+        issue_and_email_qr_pass_async(cid, name, email, plate, callback=_done)
+        self.tree.after(300, _poll)
 
     def update(self):
         self.run("UPDATE", lambda: self.db.update(self.table, self.key(), self.form(), self.original))
@@ -258,6 +309,8 @@ class App(ctk.CTk):
         tabs.pack(fill="both", expand=True, padx=10, pady=4)
         self.tabview = tabs
         self.screens = {}
+        if pdb.MAP_VIEWS.get(ora):                   # live lot map first (bonus/sql/13_lot_map.sql), read only
+            plms_lotmap.LotMapTab(tabs.add("Live map"), self.db, pdb.MAP_VIEWS[ora], self.set_status)
         for table, relation in pdb.SCREENS.get(ora, []):
             self.db.use_source(table, relation)
             self.screens[table] = TableTab(tabs.add(table.replace("_", " ").title()), self.db, table, self.set_status)
