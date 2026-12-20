@@ -55,8 +55,9 @@ def run_offline_checks():
               "text/plain" in raw and "text/html" in raw and "makany_qr_pass" in raw and "attachment" in raw)
 
 
-def backdate(pc, P, session_id, hours=3):
-    """Move the entry of a just-opened stay back by `hours`, but never earlier than the end of the previous stay on the same space (rule R25 forbids an overlap)."""
+def backdate(pc, P, session_id, hours=2):
+    """Move the entry of a just-opened stay back by `hours`, but never earlier than the end of the previous stay on the same space (rule R25 forbids an overlap).
+    2 hours is the middle of the 60 to 180 minute price band: exactly 3 hours is a band edge, and the fee would change between the quote and the payment seconds later."""
     pc.execute("""UPDATE parking_session s SET entry_time = GREATEST(fn_session_now(s.parking_session_id) - NUMTODSINTERVAL(:h, 'HOUR'),
                          NVL((SELECT MAX(o.exit_time) + INTERVAL '1' MINUTE FROM parking_session o WHERE o.parking_space_id = s.parking_space_id
                                AND o.parking_session_id <> s.parking_session_id AND o.exit_time IS NOT NULL), TIMESTAMP '1970-01-01 00:00:00'))
@@ -111,13 +112,13 @@ def run_live_checks():
         except oracledb.DatabaseError as e:
             check("live duplicate QR_ENTER refused (ORA-20136)", "ORA-20136" in str(e))
 
-        # a stay of a few seconds owes nothing; move the entry back 3 hours so the fee is a real amount
+        # a stay of a few seconds owes nothing; move the entry back 2 hours (middle of a price band) so the fee is a real amount
         backdate(pc, P, sid)
         q = K.qr_quote(qr, kiosk_id)
         check("live QR_QUOTE resolves open stay and computes total", q["plate"] == test_plate and q["total"] is not None, f"total={q['total']}")
         exp = float(pc.execute("SELECT fn_exit_fee(:s, fn_session_now(:s)) FROM dual", s=sid).fetchone()[0])
         check("live QR stay is priced by FN_EXIT_FEE, the same fee as any other stay (no special QR rate)", abs(float(q["fee"]) - exp) < 0.011, f"{q['fee']} vs {exp}")
-        check("live QR fee for a stay of up to 3 hours is a real tariff amount: above 0 and nowhere near 10,000 per hour (if this fails with 0, the space was used less than an hour ago)", 0 < float(q["fee"]) < 1000, f"{q['fee']} {q['currency']}")
+        check("live QR fee for a stay of about 2 hours is a real tariff amount: above 0 and nowhere near 10,000 per hour (if this fails with 0, the space was used less than an hour ago)", 0 < float(q["fee"]) < 1000, f"{q['fee']} {q['currency']}")
 
         other_k = pc.execute("""SELECT d.device_id FROM payment_kiosk k JOIN device d ON d.device_id = k.device_id AND d.device_status = 'ACTIVE'
                                 WHERE d.parking_lot_id <> (SELECT parking_lot_id FROM device WHERE device_id = :k) FETCH FIRST 1 ROWS ONLY""", k=kiosk_id).fetchone()

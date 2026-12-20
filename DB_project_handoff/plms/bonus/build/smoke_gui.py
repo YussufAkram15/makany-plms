@@ -29,7 +29,7 @@ cur = oracledb.connect(user="parking", password=env["PARKING_PWD"], dsn=env["DB_
 adm = cur.execute("SELECT username FROM user_account ua JOIN employee e ON e.employee_id=ua.employee_id WHERE e.job_role='ADMIN' FETCH FIRST 1 ROWS ONLY").fetchone()[0]
 cas = cur.execute("SELECT username FROM user_account ua JOIN employee e ON e.employee_id=ua.employee_id WHERE e.job_role='CASHIER' FETCH FIRST 1 ROWS ONLY").fetchone()[0]
 cus = cur.execute("SELECT username FROM user_account ua JOIN reservation r ON r.customer_id=ua.customer_id FETCH FIRST 1 ROWS ONLY").fetchone()[0]
-login(adm); t = tabs(); res.append((f"admin {adm}: 8 core-table screens", len(t) == 8, t))
+login(adm); t = tabs(); res.append((f"admin {adm}: the live map and the 8 core-table screens", t[:1] == ["Live map"] and len(t) == 9, t))
 # select a row on the admin's first screen: the key box locks; Clear unlocks it
 tt = list(app.screens.values())[0]
 first = tt.tree.get_children()[0]
@@ -38,14 +38,14 @@ locked = all(str(tt.entries[n].cget("state")) == "disabled" for n in tt.pk)
 tt.clear(); app.update()
 unlocked = all(str(tt.entries[n].cget("state")) == "normal" for n in tt.pk)
 res.append(("a selected row locks its key box, Clear unlocks it", locked and unlocked, (locked, unlocked)))
-login(cas); t = tabs(); res.append((f"cashier {cas}: 3 screens (sessions, payments, drawers)", len(t) == 3, t))
+login(cas); t = tabs(); res.append((f"cashier {cas}: the live map and 3 screens (sessions, payments, drawers)", t[:1] == ["Live map"] and len(t) == 4, t))
 status = None
 if tabs():
     # try an INSERT the cashier is not allowed to do: the PARKING LOT screen shows Oracle's refusal in the status bar
     tv = [w for w in app.winfo_children() if w.__class__.__name__ == "CTkTabview"][0]
     app.statusbar.configure(text="")
 att = cur.execute("SELECT username FROM user_account ua JOIN employee e ON e.employee_id=ua.employee_id WHERE e.job_role='ATTENDANT' ORDER BY 1 FETCH FIRST 1 ROWS ONLY").fetchone()[0]
-login(att); t = tabs(); res.append((f"attendant {att}: floor screens (tickets, valet requests, gate overrides, lost tickets, session states), no money", t == ["Ticket", "Valet Request", "Gate Override", "Lost Ticket Report", "Session state"], t))
+login(att); t = tabs(); res.append((f"attendant {att}: floor screens (tickets, valet requests, gate overrides, lost tickets, session states), no money", t[1:] == ["Ticket", "Valet Request", "Gate Override", "Lost Ticket Report", "Session state"], t))
 login("nobody"); res.append(("unknown user is refused", "Wrong username" in app.msg.cget("text") or "account" in app.msg.cget("text") or app.msg.cget("text") != "", app.msg.cget("text")[:60]))
 login(cus); t = tabs(); res.append((f"customer {cus}: 3 'my' screens", t == ["My reservations", "My permits", "My sessions"], t))
 app.destroy()

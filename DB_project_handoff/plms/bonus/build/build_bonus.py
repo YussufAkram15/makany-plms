@@ -205,7 +205,12 @@ caps = {"01_login.png": "Screenshot 1: sign in", "02_admin_customer_screen.png":
         "08_kiosk_fee.png": "Screenshot 8: the kiosk shows the stay, the fee, the VAT of the country and the total",
         "09_kiosk_paid.png": "Screenshot 9: after paying: the payment and its approved transaction are recorded against the kiosk and the session is closed",
         "10_live_map_admin.png": "Screenshot 10: the live map for the administrator: every space of a lot as a coloured tile, with the plate and the time parked",
-        "10_live_map_manager.png": "Screenshot 11: the live map for a lot manager: only the own lot, and the vehicle number instead of the plate"}
+        "10_live_map_manager.png": "Screenshot 11: the live map for a lot manager: only the own lot, and the vehicle number instead of the plate",
+        "12_qr_kiosk_register.png": "Screenshot 12: the QR pass: first-time registration at the kiosk (name, e-mail, mobile phone, plate)",
+        "13_qr_kiosk_registered.png": "Screenshot 13: registration done: the QR pass and the state of its e-mail (this picture was taken with the sending switched off)",
+        "14_qr_kiosk_entered.png": "Screenshot 14: entry by QR code: the barrier opens, the stay gets a standard space and a ticket number",
+        "15_qr_kiosk_fee.png": "Screenshot 15: leaving by QR code: the fee is the one of FN_EXIT_FEE (a stay of two hours: 48 EGP plus 14% VAT), the same as at the plate screen",
+        "17_qr_kiosk_refused.png": "Screenshot 16: a QR code that belongs to nobody: the barrier stays closed"}
 for f, c in caps.items():
     p = os.path.join(B, "screens", f)
     if os.path.exists(p):
@@ -235,7 +240,7 @@ doc.add_heading("QR pass (extra)", 3)
 doc.add_paragraph("A driver can also register at the kiosk (PKG_KIOSK.REGISTER_DRIVER: customer, vehicle and a QR code of the form MAKANY-QR|customer number|plate), receive the QR pass image by e-mail (plms_qr.py, sender settings in .env), "
                   "enter by scanning it (QR_ENTER opens the parking session and its ticket, in a free space with a valid tariff, or in the space of a paid booking) and leave by scanning it again (QR_QUOTE, then the normal PAY). "
                   "Every QR stay is priced by FN_EXIT_FEE like any other stay, so the fee, the tax and the currency of the lot's country follow the tariff tables. REGISTER_DRIVER refuses a plate that is already in VEHICLE. "
-                  "The live checks of bonus/build/test_qr_flow.py (the QR pass is generated and read back, entry, a second entry refused, the fee, a Saudi lot in SAR, an existing plate refused, payment) remove their rows afterwards.")
+                  "Screenshots 12 to 16 show the flow on the real kiosk window. The live checks of bonus/build/test_qr_flow.py (the QR pass is generated and read back, entry, a second entry refused, the fee, a Saudi lot in SAR, an existing plate refused, payment) remove their rows afterwards.")
 outq = subprocess.run([PY, os.path.join(HERE, "test_qr_flow.py"), "--live"], capture_output=True, text=True).stdout
 rowsq = [["Result", "QR check"]]
 for l in outq.splitlines():

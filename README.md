@@ -77,7 +77,7 @@ All documents are PDFs (the `.docx` sources sit next to them). Paths are relativ
 | R3 data dictionary | [`r3/Makany_R3_data_dictionary.pdf`](DB_project_handoff/plms/r3/Makany_R3_data_dictionary.pdf) | 30 |
 | R3 SQL coding and database-state screenshots | [`r3/Makany_R3_SQL_code.pdf`](DB_project_handoff/plms/r3/Makany_R3_SQL_code.pdf) | 63 |
 | R4 reports, algebra and screenshots | [`r4/Makany_R4_reports.pdf`](DB_project_handoff/plms/r4/Makany_R4_reports.pdf) | 30 |
-| Bonus report | [`bonus/Makany_Bonus_report.pdf`](DB_project_handoff/plms/bonus/Makany_Bonus_report.pdf) | 16 |
+| Bonus report | [`bonus/Makany_Bonus_report.pdf`](DB_project_handoff/plms/bonus/Makany_Bonus_report.pdf) | 18 |
 
 [`PRINT_LIST.md`](DB_project_handoff/plms/PRINT_LIST.md) says exactly which files to print and which not to.
 

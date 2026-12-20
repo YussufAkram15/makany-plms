@@ -3,8 +3,8 @@
 DONE in this session: all documents rebuilt (SRS 18 pp with FR-71, R3 mapping 26, dictionary 29, R4 29 with 9b, Bonus 13, new r3/Makany_R3_SQL_code.pdf 58 pp), 18 R4 screenshots + 6 database-state screenshots re-taken in SQL Developer (script in scratchpad sd.py, lost with the session; recipe: tkinter clipboard + ctrl+V + ctrl+Return, crop 1373x847+449+150), data fixes (C-12, C-13, C-16), rebuild + 9 gates PASS, resolution tables written at the end of review/swarm/01,03,04,05,06,07.
 
 STILL TO DO (updated 20 Dec 2026, evening; see the sections at the end for what was done on 20 Dec)
-1. Retake database-state screenshot 1 of the R3 SQL code PDF (the index count changed: 235) and rebuild that PDF; needs the screen (SQL Developer).
-2. Run the two GUI programs once (kiosk with the QR screens, staff app) on a display: the QR screens and the e-mail status line were changed after the last display run and are not tested.
+1. DONE 20 Dec late: database-state screenshot 1 retaken (index count 235) and the R3 SQL code PDF rebuilt; the kiosk QR flow and the staff GUI were run on a display (bonus/build/shots_qr.py, smoke_gui.py).
+2. Not done: a real e-mail send, and reading a QR code from the webcam (OPEN_ITEMS L-05).
 3. Cover page data (names, IDs, lab, leader, TA; config.json then make.sh), TA approval proof for 6 members (A-08).
 4. Drive refresh only with Sir's OK. Print by Mon 21 Dec.
 5. Open items are listed in review/OPEN_ITEMS.md (many are stated limits in the Bonus report).
