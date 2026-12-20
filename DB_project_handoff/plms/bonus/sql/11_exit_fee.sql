@@ -15,10 +15,14 @@ BEGIN
     SELECT price INTO v_price FROM tariff_rule WHERE tariff_id = p_tariff AND from_minute < v_bd AND v_bd <= to_minute;
   EXCEPTION WHEN NO_DATA_FOUND THEN v_price := 0;
   END;
-  SELECT daily_max INTO v_max FROM tariff WHERE tariff_id = p_tariff;
-  SELECT NVL(MAX(multiplier), 1) INTO v_vm FROM vehicle_type_rate WHERE tariff_id = p_tariff AND vehicle_type_id = p_vtype;
-  SELECT price_multiplier INTO v_sm FROM space_type WHERE space_type_id = p_stype;
-  SELECT NVL(MAX(price_factor), 1) INTO v_hf FROM holiday WHERE country_id = p_country AND holiday_date = TRUNC(p_start);
+  -- Fold tariff, vehicle_type_rate, space_type, and holiday lookups into ONE SQL round-trip (minimizes PL/SQL-to-SQL context switches)
+  SELECT t.daily_max, NVL(vtr.multiplier, 1), st.price_multiplier, NVL(h.price_factor, 1)
+    INTO v_max, v_vm, v_sm, v_hf
+    FROM tariff t
+    JOIN space_type st ON st.space_type_id = p_stype
+    LEFT JOIN vehicle_type_rate vtr ON vtr.tariff_id = t.tariff_id AND vtr.vehicle_type_id = p_vtype
+    LEFT JOIN holiday h ON h.country_id = p_country AND h.holiday_date = TRUNC(p_start)
+   WHERE t.tariff_id = p_tariff;
   v_share := v_dur / v_bd;
   v_price := v_price * v_vm * v_sm * v_hf * v_share;
   v_max := v_max * v_share;
@@ -40,11 +44,18 @@ CREATE OR REPLACE FUNCTION fn_stay_fee (p_session NUMBER, p_from TIMESTAMP, p_to
   v_total NUMBER := 0; v_bs DATE; v_be DATE; v_flat NUMBER;
 BEGIN
   IF p_to <= p_from THEN RETURN 0; END IF;
-  SELECT s.tariff_id, s.parking_space_id, vm.vehicle_type_id, sp.space_type_id INTO v_tariff, v_space, v_vtype, v_stype
-    FROM parking_session s JOIN vehicle v ON v.vehicle_id = s.vehicle_id JOIN vehicle_model vm ON vm.vehicle_model_id = v.vehicle_model_id
-    JOIN parking_space sp ON sp.parking_space_id = s.parking_space_id WHERE s.parking_session_id = p_session;
-  v_lot := fn_lot_of_space(v_space);
-  v_country := fn_country_of_lot(v_lot);
+  SELECT s.tariff_id, s.parking_space_id, vm.vehicle_type_id, sp.space_type_id, lv.parking_lot_id, ci.country_id
+    INTO v_tariff, v_space, v_vtype, v_stype, v_lot, v_country
+    FROM parking_session s
+    JOIN vehicle v        ON v.vehicle_id        = s.vehicle_id
+    JOIN vehicle_model vm ON vm.vehicle_model_id = v.vehicle_model_id
+    JOIN parking_space sp ON sp.parking_space_id = s.parking_space_id
+    JOIN parking_zone z   ON z.parking_zone_id   = sp.parking_zone_id
+    JOIN parking_level lv ON lv.parking_level_id = z.parking_level_id
+    JOIN parking_lot l    ON l.parking_lot_id    = lv.parking_lot_id
+    JOIN district d       ON d.district_id       = l.district_id
+    JOIN city ci          ON ci.city_id          = d.city_id
+   WHERE s.parking_session_id = p_session;
   -- BR-14: the first event that overlaps the stay charges its flat rate once for the whole stay
   BEGIN
     SELECT flat_rate INTO v_flat FROM (
@@ -76,10 +87,18 @@ BEGIN
   IF l_e > l_s THEN v_late := ROUND((CAST(l_e AS DATE) - CAST(l_s AS DATE)) * 1440, 6); END IF;
   v_d := v_early + v_late;
   IF v_d <= 0 THEN RETURN 0; END IF;
-  SELECT s.tariff_id, vm.vehicle_type_id, sp.space_type_id, fn_lot_of_space(s.parking_space_id) INTO v_tariff, v_vtype, v_stype, v_lot
-    FROM parking_session s JOIN vehicle v ON v.vehicle_id = s.vehicle_id JOIN vehicle_model vm ON vm.vehicle_model_id = v.vehicle_model_id
-    JOIN parking_space sp ON sp.parking_space_id = s.parking_space_id WHERE s.parking_session_id = p_session;
-  v_country := fn_country_of_lot(v_lot);
+  SELECT s.tariff_id, vm.vehicle_type_id, sp.space_type_id, lv.parking_lot_id, ci.country_id
+    INTO v_tariff, v_vtype, v_stype, v_lot, v_country
+    FROM parking_session s
+    JOIN vehicle v        ON v.vehicle_id        = s.vehicle_id
+    JOIN vehicle_model vm ON vm.vehicle_model_id = v.vehicle_model_id
+    JOIN parking_space sp ON sp.parking_space_id = s.parking_space_id
+    JOIN parking_zone z   ON z.parking_zone_id   = sp.parking_zone_id
+    JOIN parking_level lv ON lv.parking_level_id = z.parking_level_id
+    JOIN parking_lot l    ON l.parking_lot_id    = lv.parking_lot_id
+    JOIN district d       ON d.district_id       = l.district_id
+    JOIN city ci          ON ci.city_id          = d.city_id
+   WHERE s.parking_session_id = p_session;
   BEGIN                                                                              -- BR-14: an event that overlaps either part charges its flat rate once
     SELECT flat_rate INTO v_flat FROM (
       SELECT ea.flat_rate FROM event_allocation ea JOIN special_event e ON e.special_event_id = ea.special_event_id
