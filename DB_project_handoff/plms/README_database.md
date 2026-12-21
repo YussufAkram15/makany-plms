@@ -20,7 +20,7 @@ All scripts are numbered and re-runnable. Run them as the PARKING user unless st
 | 12 | `bonus/sql/12_kiosk.sql` | PKG_KIOSK and V_KIOSKS: the pay-on-foot kiosk (plate, fee, pay) and the QR pass flow (register, enter, quote) for the restricted Oracle user DEMO_KIOSK; run before 09 |
 | 11 | `bonus/sql/11_exit_fee.sql` | FN_EXIT_FEE: the exit fee by BR-01 in PL/SQL (run after 05; `rebuild.sh` runs it before 06) |
 | 14 | `bonus/sql/14_optimizer_stats.sql` | `DBMS_STATS.GATHER_SCHEMA_STATS` with histograms: the optimizer statistics of all tables and indexes (run last by `rebuild.sh`) |
-| - | `r4/sql/R4_reports.sql` | the 16 reports (SELECT only) |
+| - | `r4/sql/R4_reports.sql` | the 18 report queries in 16 numbered reports (SELECT only) |
 | - | `r3/sql/90_drop_all.sql` | removes everything from PARKING to start again |
 
 One command on the author's laptop: `r3/build/rebuild.sh` (drop, 01 to 05, 11, 06 to 08, 13, 12, 14, then 09 as SYSTEM; close any open GUI window first, an open DEMO_* session blocks DROP USER in 09). 00 needs the one-off `GRANT CREATE ANY CONTEXT` it contains.
@@ -37,4 +37,4 @@ GUI (Makany branding, logo in `bonus/gui/assets/`, made by `bonus/build/make_log
 
 
 ## Database clock (important for the date-dependent reports)
-The container must run on Cairo time (UTC+2). On a recreated container, start it with the environment variable `TZ=Africa/Cairo`, or set `/etc/localtime` inside it, before loading anything. Functions FN_NOW and FN_LOT_NOW name the zone explicitly, but R4 reports 1, 2, 3a, 11, 12, 13 and 16 use SYSDATE and PKG_PLMS uses SYSTIMESTAMP, so on UTC they shift by 2 hours. Check with `SELECT SYSTIMESTAMP FROM dual` (should show +02:00).
+The container must run on Cairo time (UTC+2). On a recreated container, start it with the environment variable `TZ=Africa/Cairo`, or set `/etc/localtime` inside it, before loading anything. Functions FN_NOW and FN_LOT_NOW name the zone explicitly, but R4 reports 3a, 11, 12, 13 and 16 use SYSDATE (in 13 only for the days_open column) and PKG_PLMS uses SYSTIMESTAMP, so on UTC they shift by 2 hours. Check with `SELECT SYSTIMESTAMP FROM dual` (should show +02:00).

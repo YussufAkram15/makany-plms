@@ -1,6 +1,6 @@
-state_1.png | 1 of 6: object counts of the PARKING schema (78 tables, 75 triggers, 53 views, none INVALID)
+state_1.png | 1 of 6: object counts of the PARKING schema (78 tables, 235 indexes, 75 triggers, 53 views, none INVALID)
 state_2.png | 2 of 6: row counts of the 8 core tables
 state_3.png | 3 of 6: columns of PARKING_SESSION (data types, NOT NULL, default)
 state_4.png | 4 of 6: constraints of PARKING_SESSION (PRIMARY KEY, FOREIGN KEY, CHECK, UNIQUE)
-state_5.png | 5 of 6: the triggers (first 50 of 75; SQL Developer fetches 50 rows at a time)
+state_5.png | 5 of 6: the triggers (75 in the schema; SQL Developer fetched 50 rows and the grid shows the first 17)
 state_6.png | 6 of 6: SELECT * FROM PARKING_SESSION (first 15 rows)

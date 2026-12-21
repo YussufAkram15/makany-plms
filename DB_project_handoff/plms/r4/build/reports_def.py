@@ -10,7 +10,7 @@ SHARED = [
     ('LOT_GEO', '', [
         ('LOT_GEO ← π_{parking_lot_id, lot_name, country_name, currency_id, currency_code}(PARKING_LOT * DISTRICT * CITY * COUNTRY * CURRENCY)', 'Each lot with its country and its currency (natural joins on district_id, city_id, country_id and currency_id).', ''),
     ]),
-    ('PAY_LOT', 'Every payment of a parking session with the lot of its space. Only session payments are counted in the revenue reports (3a, 3b, 4, 15); this keeps the SQL short. The payment is first cut down to the columns we need, because PAYMENT and PARKING_SESSION share three column names (parking_session_id, reservation_id, monthly_permit_id) and a natural join on all of them would compare NULLs.', [
+    ('PAY_LOT', 'Every payment of a parking session with the lot of its space. Reports 3a, 3b, 4 and 15 all start from the payments of parking sessions, so this step is defined once. Reservation, permit and fine payments are not counted in them. PAYMENT is first cut down to payment_id, parking_session_id, created_at and the three amount columns, because PAYMENT and PARKING_SESSION share three column names (parking_session_id, reservation_id, monthly_permit_id) and a natural join on all of them would compare NULLs.', [
         ('PAY_LOT ← π_{payment_id, created_at, base_amount, discount_value, tax_amount, parking_lot_id}( π_{payment_id, parking_session_id, created_at, base_amount, discount_value, tax_amount}(σ_{parking_session_id IS NOT NULL}(PAYMENT)) * PARKING_SESSION * LOT_OF_SPACE )', 'The payments of parking sessions, each with the lot of its space.', 'Note: the amount paid is base_amount − discount_value + tax_amount. Refunds are in report 15.'),
     ]),
     ('RATE', '', [
@@ -53,7 +53,7 @@ ORDER BY l.lot_name, hour_of_day""",
      steps=[
         ('LS ← π_{parking_lot_id, entry_time}(PARKING_SESSION * LOT_OF_SPACE)', 'Every session with the lot of its space. We keep only the lot and the entry time.', ''),
         ('X ← LS * π_{parking_lot_id, lot_name}(PARKING_LOT)', 'Attach the name of the lot.', ''),
-        ('Y ← π_{lot_name, hour_of_day, entry_time}(X)', 'Keep the columns we need and add hour_of_day, the hour of entry_time (0 to 23).', 'Computed: hour_of_day = hour of entry_time'),
+        ('Y ← π_{lot_name, hour_of_day, entry_time}(X)', 'Keep lot_name and entry_time, and add hour_of_day, the hour of entry_time (0 to 23).', 'Computed: hour_of_day = hour of entry_time'),
         ('RESULT ← ρ_{(lot_name, hour_of_day, entries)}( _{lot_name, hour_of_day}ℱ_{COUNT entry_time}(Y) )', 'Group by lot and hour and count the sessions.', ''),
     ],
      note='We count entries, not the number of cars parked at each hour. That is enough to show when each lot is busy, and it needs only one GROUP BY. An hour with no entry has no row.',
@@ -79,7 +79,7 @@ GROUP BY l.lot_name, TRUNC(p.created_at)
 ORDER BY l.lot_name, pay_day""",
      steps=[
         ('X ← σ_{created_at ≥ today − 13 ∧ created_at ≤ now}(PAY_LOT) * π_{parking_lot_id, lot_name}(PARKING_LOT)', 'Keep the payments of the last 14 days (today and the 13 days before) and attach the name of each lot. PAY_LOT is in the shared definitions.', ''),
-        ('Y ← π_{lot_name, pay_day, payment_id, base_amount, discount_value, tax_amount}(X)', 'Keep the columns we need and add pay_day, the date part of created_at.', 'Computed: pay_day = date part of created_at'),
+        ('Y ← π_{lot_name, pay_day, payment_id, base_amount, discount_value, tax_amount}(X)', 'Keep lot_name, the payment id and the three amounts, and add pay_day, the date part of created_at.', 'Computed: pay_day = date part of created_at'),
         ('RESULT ← _{lot_name, pay_day}ℱ_{COUNT payment_id, SUM (base_amount − discount_value + tax_amount)}(Y)', 'Group by lot and day. Count the payments and add up the amounts paid.', ''),
     ],
      note='A payment does not store its lot. The SQL follows the keys: payment, session, space, zone, level, lot. Only payments of parking sessions are counted. Reservation, permit and fine payments are left out. A lot has one currency, so its amounts are never mixed.',
@@ -105,7 +105,7 @@ HAVING SUM(p.base_amount - p.discount_value + p.tax_amount) > 1000
 ORDER BY l.lot_name, month""",
      steps=[
         ('X ← PAY_LOT * π_{parking_lot_id, lot_name}(PARKING_LOT)', 'Every session payment with the name of its lot.', ''),
-        ('Y ← π_{lot_name, month, payment_id, base_amount, discount_value, tax_amount}(X)', 'Keep the columns we need and add month, the year and month of created_at.', 'Computed: month = year and month of created_at'),
+        ('Y ← π_{lot_name, month, payment_id, base_amount, discount_value, tax_amount}(X)', 'Keep lot_name, the payment id and the three amounts, and add month, the year and month of created_at.', 'Computed: month = year and month of created_at'),
         ('G ← ρ_{(lot_name, month, payments, revenue)}( _{lot_name, month}ℱ_{COUNT payment_id, SUM (base_amount − discount_value + tax_amount)}(Y) )', 'Group by lot and month. Count the payments and add up the amounts paid.', ''),
         ('RESULT ← σ_{revenue > 1000}(G)', 'Keep the groups with revenue above 1,000. This is the HAVING.', ''),
     ],
@@ -172,7 +172,7 @@ WHERE co.country_name = 'Egypt'
 GROUP BY vt.type_name, st.type_name
 ORDER BY vt.type_name, st.type_name""",
      steps=[
-        ('SPAY ← π_{payment_id, parking_session_id, created_at, base_amount, discount_value}(σ_{parking_session_id IS NOT NULL}(PAYMENT))', 'Keep only the payments of parking sessions, with the columns we need.', ''),
+        ('SPAY ← π_{payment_id, parking_session_id, created_at, base_amount, discount_value}(σ_{parking_session_id IS NOT NULL}(PAYMENT))', 'Keep only the payments of parking sessions, with their id, session, date and the two amounts used here.', ''),
         ('V ← π_{vehicle_id, vehicle_type}( VEHICLE * VEHICLE_MODEL * ρ_{(vehicle_type_id, vehicle_type)}(π_{vehicle_type_id, type_name}(VEHICLE_TYPE)) )', 'Each vehicle with the name of its type. The type name is renamed to vehicle_type.', "Note: the plate's country_id is projected away, so it does not clash with other country columns."),
         ('S ← π_{parking_space_id, space_type}( PARKING_SPACE * ρ_{(space_type_id, space_type)}(π_{space_type_id, type_name}(SPACE_TYPE)) )', 'Each space with the name of its type. The type name is renamed to space_type.', ''),
         ("X ← σ_{country_name = 'Egypt'}( SPAY * π_{parking_session_id, vehicle_id, parking_space_id}(PARKING_SESSION) * V * S * LOT_OF_SPACE * LOT_GEO )", 'Join the payments to their session, vehicle, space, lot, country and currency. Keep only the lots in Egypt.', ''),
@@ -188,7 +188,7 @@ ORDER BY vt.type_name, st.type_name""",
     ]),
 dict(n=6, title='Busiest lot(s)',
      purpose='The lot, or the lots in a tie, with the most parking sessions. Relational algebra has no ORDER BY or top-N, so the highest count is found with MAX.',
-     features='GROUP BY, COUNT, MAX in a subquery, JOIN',
+     features='WITH step, GROUP BY, COUNT, MAX in a subquery, JOIN',
      sql="""WITH sessions_per_lot AS (
   SELECT lv.parking_lot_id, COUNT(*) AS sessions
   FROM parking_session s
@@ -213,7 +213,7 @@ WHERE x.sessions = (SELECT MAX(sessions) FROM sessions_per_lot)""",
     ]),
 dict(n=7, title="Sessions longer than twice their lot's average",
      purpose='Closed sessions that lasted more than twice the average closed session of the same lot. They point to unusual stays, for example a lost ticket or an overstay.',
-     features='Nested (correlated) subquery, AVG, JOIN',
+     features='WITH step, nested (correlated) subquery, AVG, JOIN',
      sql="""WITH ses AS (
   SELECT s.parking_session_id, lv.parking_lot_id, s.entry_time, s.exit_time,
          (CAST(s.exit_time AS DATE) - CAST(s.entry_time AS DATE)) * 1440 AS minutes
@@ -242,7 +242,7 @@ ORDER BY x.minutes DESC""",
     ]),
 dict(n=8, title='Customers with a permit and a reservation',
      purpose='Customers who have ever held a monthly permit (expired or cancelled ones count too) and have ever made a reservation (cancelled ones count too). They are good targets for a combined offer.',
-     features='INTERSECT, IN, JOIN',
+     features='INTERSECT, IN',
      sql="""SELECT c.customer_id, c.first_name, c.last_name, c.email
 FROM customer c
 WHERE c.customer_id IN (
@@ -372,7 +372,7 @@ ORDER BY t.lot_name""",
         ('USED(lot_name, used) ← _{lot_name}ℱ_{COUNT reservation_id}(σ_{cancelled_at IS NULL ∧ session_id IS NOT NULL}(J))', 'Count the reservations that were not cancelled and have a session.', ''),
         ('ENDED(lot_name, ended) ← _{lot_name}ℱ_{COUNT reservation_id}(σ_{cancelled_at IS NULL ∧ end_time < now}(J))', 'Count the reservations that were not cancelled and whose end time is already past.', ''),
         ('NOSHOW(lot_name, no_show) ← _{lot_name}ℱ_{COUNT reservation_id}(σ_{cancelled_at IS NULL ∧ end_time < now ∧ session_id IS NULL}(J))', 'Count the reservations that were not cancelled, have ended and have no session. These are the no-shows.', ''),
-        ('RESULT ← π_{lot_name, reservations, cancelled, used, no_show, no_show_pct}(TOTAL ⟕ CANCELLED ⟕ USED ⟕ NOSHOW ⟕ ENDED)', 'Put the counts side by side, one row per lot, and keep the columns we need. An outer join leaves an empty value where a lot has no matching rows. We count that as 0, as the SQL does with SUM(CASE ...).', 'Computed: no_show_pct = 100 · no_show ÷ ended'),
+        ('RESULT ← π_{lot_name, reservations, cancelled, used, no_show, no_show_pct}(TOTAL ⟕ CANCELLED ⟕ USED ⟕ NOSHOW ⟕ ENDED)', 'Put the counts side by side, one row per lot. An outer join leaves an empty value where a lot has no matching rows. We count that as 0, as the SQL does with SUM(CASE ...).', 'Computed: no_show_pct = 100 · no_show ÷ ended; it is empty (NULL) for a lot where ended = 0.'),
     ],
      note='Each CASE counter in the SQL is a COUNT over a selection of the outer-joined table J. A lot with no matching rows gets 0 or NULL in the extra columns.',
      say='We go from the lot to its spaces, then to the reservations and then to the sessions, all with left joins, so lots without bookings stay in the result. Each SUM(CASE ...) in the SQL is one counter: cancelled, used, no-show. A no-show is a reservation that was not cancelled, has ended, and never got a session.',
@@ -410,7 +410,7 @@ ORDER BY mp.end_date""",
     ]),
 dict(n=13, title='Unpaid violations',
      purpose='Violations with no payment recorded yet, with the vehicle, the lot and the number of days since they were issued. The enforcement officer uses it to follow up on fines.',
-     features='NOT EXISTS, JOIN of 5 tables',
+     features='NOT EXISTS, JOIN of 4 tables',
      sql="""SELECT v.violation_id, vt.type_name AS violation, ve.plate_number, l.lot_name,
        v.issued_at, v.fine_amount,
        TRUNC(SYSDATE) - TRUNC(v.issued_at) AS days_open
@@ -422,7 +422,7 @@ WHERE NOT EXISTS (SELECT 1 FROM payment p WHERE p.violation_id = v.violation_id)
 ORDER BY v.issued_at""",
      steps=[
         ('UNPAID ← π_{violation_id}(VIOLATION) − π_{violation_id}(σ_{violation_id IS NOT NULL}(PAYMENT))', 'All violation ids minus the violation ids that appear in a payment.', ''),
-        ('RESULT ← π_{violation_id, type_name, plate_number, lot_name, issued_at, fine_amount, today − issued_at}( UNPAID * VIOLATION * VIOLATION_TYPE * VEHICLE * PARKING_LOT )', 'Join to the violation, its type, its vehicle and its lot. Show the days since it was issued.', 'Computed: days open = today − issued_at'),
+        ('RESULT ← π_{violation_id, type_name, plate_number, lot_name, issued_at, fine_amount, today − issued_at}( UNPAID * VIOLATION * VIOLATION_TYPE * VEHICLE * PARKING_LOT )', 'Join to the violation, its type, its vehicle and its lot. Show the days since it was issued.', 'Computed: days_open = today − issued_at'),
     ],
      note='NOT EXISTS is the SQL form of the difference in algebra: all violations minus those that have a payment.',
      say='We take all violations and remove the ones that have a payment. What is left is unpaid. In SQL we write it with NOT EXISTS.',
@@ -431,7 +431,7 @@ ORDER BY v.issued_at""",
         ('Could we use LEFT JOIN and IS NULL?', 'Yes, it gives the same rows. We used NOT EXISTS because it matches the algebra difference directly.'),
     ]),
 dict(n=14, title='Cashier drawer variance',
-     purpose='For each closed cash drawer session whose count is off: the money counted at closing against the expected balance (opening balance + cash payments − cash refunds, BR-18). The finance officer investigates the differences.',
+     purpose='For each closed cash drawer session whose count is off: the money counted at closing against the expected balance (opening balance + cash payments − cash refunds, SRS business rule BR-18). The finance officer investigates the differences.',
      features='JOINs, two derived tables (subqueries in FROM), inline view, SUM, outer join',
      sql="""SELECT x.cash_drawer_session_id, x.cashier, x.lot_name, x.counted_balance, x.expected,
        x.counted_balance - x.expected AS variance
@@ -458,13 +458,13 @@ ORDER BY ABS(x.counted_balance - x.expected) DESC, x.cash_drawer_session_id""",
         ('REF(cash_drawer_session_id, cash_out) ← _{cash_drawer_session_id}ℱ_{SUM refund_amount}(π_{cash_drawer_session_id, refund_amount}(σ_{cash_drawer_session_id IS NOT NULL}(REFUND * PAYMENT)))', 'The total of the refunds paid out for those payments, per drawer.', ''),
         ('D ← σ_{closed_at IS NOT NULL}(CASH_DRAWER_SESSION)', 'Only the closed drawer sessions.', ''),
         ('J ← ((D ⟕ PAY) ⟕ REF) * ρ_{(cashier_id, cashier_first, cashier_last)}(π_{employee_id, first_name, last_name}(EMPLOYEE)) * GATE * PARKING_LOT', 'Attach the payments and the refunds with left outer joins (a drawer with none gets 0). Then attach the cashier, the gate and the lot.', ''),
-        ('RESULT ← π_{cash_drawer_session_id, cashier_first, cashier_last, lot_name, counted_balance, expected, variance}(σ_{counted_balance ≠ expected}(J))', 'Keep the drawers where the counted balance is not equal to the expected balance, and show the columns we need.', 'Computed: expected = opening_balance + cash_in − cash_out; variance = counted_balance − expected. A missing cash_in or cash_out counts as 0.'),
+        ('RESULT ← π_{cash_drawer_session_id, cashier_first, cashier_last, lot_name, counted_balance, expected, variance}(σ_{counted_balance ≠ expected}(J))', 'Keep the drawers where the counted balance is not equal to the expected balance, and show the drawer, the cashier, the lot, the counted balance, the expected balance and the variance.', 'Computed: expected = opening_balance + cash_in − cash_out; variance = counted_balance − expected. A missing cash_in or cash_out counts as 0.'),
     ],
      note='The cash payments of a drawer are the payments that point to it. The refunds are the refunds of those same payments, because a refund is paid at the drawer that took the payment.',
      say='For each closed drawer we add up the cash payments and subtract the cash refunds. We add the opening balance to get the expected amount. The drawers where the counted money is different are the ones we show.',
      qa=[
         ('Why are the payments and the refunds summed in separate subqueries?', 'Each must be summed per drawer before the join. If we joined both tables directly, the rows would multiply and the sums would be wrong.'),
-        ('What is BR-18?', 'The business rule for the expected balance: the opening balance plus the cash payments minus the cash refunds.'),
+        ('What is BR-18?', 'The business rule of the SRS for the expected balance (not one of the database rules R01 to R27): the opening balance plus the cash payments minus the cash refunds.'),
         ('Why LEFT JOIN to those subqueries?', 'A drawer with no payment or no refund must still be checked. Its missing amount counts as 0.'),
         ('Why is the main query inside a bracket?', 'We work out the expected balance once, inside the bracket. The outer query then uses it twice (the filter and the variance) without writing the formula again.'),
     ]),
@@ -490,7 +490,8 @@ ORDER BY l.lot_name, p.payment_method""",
         ('RF(payment_id, refunded) ← _{payment_id}ℱ_{SUM refund_amount}(REFUND)', 'The total refunded for each payment.', ''),
         ('X ← PAY_LOT * π_{parking_lot_id, lot_name}(PARKING_LOT) * π_{payment_id, payment_method}(PAYMENT)', 'Every session payment with the name of its lot and its payment method.', ''),
         ('J ← X ⟕ RF', 'Left outer join the refunds. Payments without a refund stay in, with empty refund columns.', ''),
-        ('RESULT ← ρ_{(lot_name, payment_method, payments, paid, refunded_payments, refunded)}( _{lot_name, payment_method}ℱ_{COUNT payment_id, SUM amount, COUNT refunded, SUM refunded}(J) )', 'Group by lot and payment method. Count and add up.', 'Computed: amount = base_amount − discount_value + tax_amount; refund_pct = 100 · refunded ÷ paid'),
+        ('G ← ρ_{(lot_name, payment_method, payments, paid, refunded_payments, refunded)}( _{lot_name, payment_method}ℱ_{COUNT payment_id, SUM amount, COUNT refunded, SUM refunded}(J) )', 'Group by lot and payment method. Count and add up.', 'Computed: amount = base_amount − discount_value + tax_amount'),
+        ('RESULT ← π_{lot_name, payment_method, payments, paid, refunded_payments, refunded, refund_pct}(G)', 'Show the groups and add the refund percentage.', 'Computed: refund_pct = 100 · refunded ÷ paid, rounded to 2 decimals; it is empty (NULL) when paid = 0.'),
     ],
      note='Amounts are grouped by lot, and a lot has one currency, so EGP and SAR are never added. Only payments of parking sessions are counted. PAY_LOT is a shared definition.',
      say='We sum the refunds of each payment first, so that one payment is one row. Then we join them to the session payments and group by lot and payment method. The refund percentage is the refunded amount divided by the amount paid.',

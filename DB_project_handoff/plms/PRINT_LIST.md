@@ -9,6 +9,6 @@ Print exactly these 8 files, from `DB_project_handoff/plms/`:
 5. `r3/Makany_R3_data_dictionary.pdf` (R3 data dictionary)
 6. `r3/Makany_R3_SQL_code.pdf` (R3 SQL coding with database-state screenshots, 63 pages)
 7. `r4/Makany_R4_reports.pdf` (R4 reports, 30 pages; all 18 screenshots were retaken on 20 Dec)
-8. `bonus/Makany_Bonus_report.pdf` (Bonus, with the live lot map, query optimization and the QR pass: 18 pages)
+8. `bonus/Makany_Bonus_report.pdf` (Bonus, with the live lot map, query optimization and the QR pass: 20 pages)
 
 Do not print: `r1/Makany_R1_TA_questions.docx` and `r4/Makany_R4_explain_sheet.pdf` (study sheets for the team), anything in `review/`.

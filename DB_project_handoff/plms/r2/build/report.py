@@ -74,11 +74,11 @@ CACHE = [
     ("PAYMENT", "tax_amount", "R20",
      "ROUND((base_amount - discount_value) x tax_rate / 100, 2), because the TAX row it used is frozen once a payment refers to it (R20).",
      "The receipt prints one legally rounded amount, and the revenue and tax reports sum a single column.",
-     "A hand edit could make it differ from the rate. R20 freezes the rate; no trigger compares the amount, but the check_data gate recomputes it for every payment (known limit)."),
+     "A hand edit could make it differ from the rate. R20 freezes the rate; no trigger compares the amount, but the data check (check_data.py) recomputes it for every payment with a tax (known limit)."),
     ("PAYMENT_TRANSACTION", "amount", None,
      "The total of its payment: base_amount - discount_value + tax_amount.",
      "It records what was sent to the gateway in that attempt, kept even for declined attempts, so reconciliation with the bank needs no join.",
-     "Every attempt asks for the whole payment total, but no trigger forces it; the check_data gate compares them for every attempt (known limit)."),
+     "Every attempt asks for the whole payment total, but no trigger forces it; the data check compares them for every attempt (known limit)."),
 ]
 for t_, c_, *_ in SNAP + CACHE:
     assert any(a["name"] == c_ for a in ENT[t_]["attributes"]), f"{t_}.{c_} missing from model.json"
@@ -225,7 +225,7 @@ S_DEF, S_EX, S_STORED, S_CHECK = (f"{S_NORM}.{k}" for k in range(1, 5))
 doc.add_heading("PLMS: mapping the ERD to relations and normalizing them to 3NF (R3)", 0)
 P("Makany Parking Lot Management System. Database Systems (CNC 314), E-JUST, Fall 2026, CNC section 2, Dr. Mohamed Issa. "
   "Textbook: Elmasri and Navathe. Covers the mapping of the ERD (R2) to the relational schema (R3) and its normalization. "
-  "Hand-in copy, 21 December 2026.", i=True)
+  "Hand-in copy, 22 December 2026.", i=True)
 
 H(f"{S_SUM}. Summary")
 table(["Item", "Count", "Where"], [
@@ -421,8 +421,11 @@ P("Lecture 4 p38: \"one of the above options [restrict, cascade, set null] must 
   f"constraint\". All {N_FK} FKs have an action in model.json: {len(casc)} are ON DELETE CASCADE, the other {len(noact)} restrict "
   "(Oracle's default, NO ACTION: the parent row cannot be deleted while rows refer to it, which protects history and money records). "
   "SET NULL is not used. Oracle has no ON UPDATE CASCADE; the surrogate primary keys are never updated, so nothing needs to propagate.")
-rows = [[f'{r["child"]}.{r["fk"]}', r["parent"], r["on_delete_reason"]] for r in casc]
-table(["Foreign key (ON DELETE CASCADE)", "References", "Reason"], rows, widths=[6.4, 3.6, 7.0], size=8)
+grouped = {}
+for r in casc:                                           # one row per reason, so the same sentence is not printed on every row
+    grouped.setdefault(r["on_delete_reason"], []).append(r)
+rows = [[", ".join(f'{r["child"]}.{r["fk"]}' for r in g), ", ".join(dict.fromkeys(r["parent"] for r in g)), why] for why, g in grouped.items()]
+table(["Foreign keys (ON DELETE CASCADE)", "References", "Reason"], rows, widths=[7.4, 3.6, 6.0], size=8)
 
 # ---------------------------------------------------------------- rules and constraints
 H(f"{S_RULES}. Rules and constraints beyond keys")
@@ -594,13 +597,13 @@ P("The value is frozen at the time of the event. The source can change later, bu
   "on its own row's key and not on the other table: there is no transitive dependency. The course's own model answers do the same (Lab 1: "
   "\"Price at Order Time: snapshot of the product's price when the order was placed\"; \"Total Price: persisted at booking time\").")
 table(["Column", "What it records", "Why it depends on its own row's key"], [[f"{t_}.{c_}", w, y] for t_, c_, w, y in SNAP],
-      widths=[5.6, 4.8, 6.6], size=8)
+      widths=[6.6, 4.8, 5.6], size=8)
 P(f"Deliberate caches ({len(CACHE)}): denormalization.", b=True)
 P("These four values can be derived from other tables and are stored anyway, for speed, for the printed receipt, or because some rows have no other path. That is a "
   "deliberate denormalization (Assignment 1 Q6.7: when to keep a table below 3NF on purpose). Each is named with its reason, its risk and how the "
-  "risk is controlled (a trigger for two of them, the frozen TAX row and the check_data gate for the other two).")
+  "risk is controlled (a trigger for two of them, the frozen TAX row and the data check r3/build/check_data.py, which the test gates run, for the other two).")
 table(["Column", "Derivable from", "Why it is stored", "Risk and control"],
-      [[f"{t_}.{c_} ({rid or 'no trigger'})", d, w, r] for t_, c_, rid, d, w, r in CACHE], widths=[4.6, 4.0, 4.2, 4.2], size=8)
+      [[f"{t_}.{c_} ({rid or 'no trigger'})", d, w, r] for t_, c_, rid, d, w, r in CACHE], widths=[5.6, 3.8, 3.8, 3.8], size=8)
 P("What this means for 3NF. Two of the four caches are below 3NF inside their own relation, on purpose: in PAYMENT, tax_amount is determined by base_amount, discount_value and tax_id "
   "(the TAX row is frozen by R20), which is a non-key column determined by other non-key columns; in PAYMENT_TRANSACTION, payment_id (a non-key foreign key) determines amount. "
   "We do not claim strict 3NF for these two relations (Assignment 1 Q6.7). The other two caches, PARKING_SPACE.space_status and DEVICE.parking_lot_id, are copies across tables: "
@@ -626,7 +629,7 @@ FD = {
     "OPERATOR_PHONE": ("none (all-key)", "", "Multivalued attribute (step 1). If a number belongs to one operator, phone_number → parking_operator_id; the target is prime, so 3NF holds."),
     "CURRENCY": ("none", "", ""),
     "COUNTRY": ("none", "", "currency_id is held once per country, not repeated in TARIFF or PAYMENT."),
-    "EXCHANGE_RATE": ("none", "rate needs the currency pair and the date: rates change daily.", "A→B and B→A rows are two facts (inter-row), not an FD."),
+    "EXCHANGE_RATE": ("none", "rate needs the currency pair and the month: one rate per pair on the first day of each month.", "A→B and B→A rows are two facts (inter-row), not an FD."),
     "CITY": ("none: country_id ↛ timezone_name", "timezone_name needs (country_id, city_name): a country can span several time zones, and city names repeat across countries.", ""),
     "DISTRICT": ("none", "demand_level is set per district (FR-05), not per city.", "demand_level is a management input, not computed."),
     "TAX": ("none", "tax_rate and valid_to belong to one version of one tax: the same tax_name has other rates in other periods.", "Rows frozen once used (R20)."),
@@ -737,7 +740,7 @@ for e in M["entities"]:
     if not nonprime and not fd.startswith("none ("):
         fd = "none (every attribute is prime)"
     below = n in ("PAYMENT", "PAYMENT_TRANSACTION")                       # the two relations kept below 3NF on purpose (section 6.3)
-    rows.append([n, ", ".join(pk), "; ".join(ck_txt) or "none", fd, "Yes", "Yes", "No, on purpose" if below else "Yes", note2])
+    rows.append([n, ", ".join(pk), "; ".join(ck_txt) or "none", fd, "Yes", "Yes", "No" if below else "Yes", note2])
 table(["Relation", "PK", "Other candidate keys (UNIQUE)", "Non-key FDs found", "1NF", "2NF", "3NF", "Note"], rows,
       widths=[4.3, 3.5, 3.9, 4.6, 0.9, 0.9, 0.9, 6.7], size=7.5)
 H(f"{S_NORM}.5 Result", 2)
@@ -763,7 +766,7 @@ qa = [
     ("Lab 4 puts a partial 1:N or 1:1 in a third table. Why did you use a nullable FK?",
      f"Lecture 5 p16 and p14 map it with an FK in the table. Both are correct; the third table avoids NULLs (Guideline 3) but costs {len(opt)} more tables and a join each time."),
     ("PAYMENT.tax_amount can be computed from TAX. Is that not a transitive dependency?",
-     "Yes, it can be derived from base_amount, discount_value and the TAX rate, so we list it as a deliberate cache (not a snapshot): kept for the legally rounded receipt, with the TAX row frozen (R20) and the check_data gate recomputing it for every payment."),
+     "Yes, it can be derived from base_amount, discount_value and the TAX rate, so we list it as a deliberate cache (not a snapshot): kept for the legally rounded receipt, with the TAX row frozen (R20) and the data check (check_data.py) recomputing it for every payment."),
     ("Which FKs cascade on delete?", f"The {len(casc)} FKs of weak entities, multivalued tables and DEVICE subclasses. All others restrict, so history is never lost."),
     ("Is the schema in BCNF?", "Not claimed. 3NF is the target; e.g. in OPERATOR_PHONE phone_number → parking_operator_id may hold, which is allowed in 3NF because the target is prime."),
 ]
@@ -796,7 +799,7 @@ for r in RELS:
     rows.append([f'{r["child"]}.{r["fk"]}', r["parent"], step, "NOT NULL" if nn else "NULL", r["on_delete"]])
 assert steps["4 1:N"] == len(ONEN), (steps, len(ONEN))
 assert steps["2 weak"] == len(WEAK) and steps["5 M:N"] == 2 * len(MN) and steps["1 multivalued"] == len(MULTI)
-table(["Foreign key", "References", "Step", "Null?", "On delete"], rows, widths=[6.2, 3.8, 3.1, 1.9, 2.0], size=8)
+table(["Foreign key", "References", "Step", "Null?", "On delete"], rows, widths=[7.0, 3.6, 2.8, 1.8, 1.8], size=7)
 P("Rows per step: " + ", ".join(f"{k}: {v}" for k, v in sorted(steps.items())) + f"; total {len(rows)}.")
 doc.save(OUT)
 print("saved", OUT, len(rows), "fks; step 4:", len(ONEN), "total", len(tot), "partial", len(opt), "; steps", steps)

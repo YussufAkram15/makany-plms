@@ -70,14 +70,14 @@ All documents are PDFs (the `.docx` sources sit next to them). Paths are relativ
 
 | Item | File | Pages |
 |---|---|---|
-| R1 requirements | [`r1/Makany_SRS_v1.2.pdf`](DB_project_handoff/plms/r1/Makany_SRS_v1.2.pdf) | 18 |
+| R1 requirements | [`r1/Makany_SRS_v1.2.pdf`](DB_project_handoff/plms/r1/Makany_SRS_v1.2.pdf) | 19 |
 | R2 ERD (A3) | [`r2/Makany_ERD_A3.pdf`](DB_project_handoff/plms/r2/Makany_ERD_A3.pdf) | 12 |
-| R3 mapping and normalization | [`r3/Makany_R3_mapping_normalization.pdf`](DB_project_handoff/plms/r3/Makany_R3_mapping_normalization.pdf) | 27 |
+| R3 mapping and normalization | [`r3/Makany_R3_mapping_normalization.pdf`](DB_project_handoff/plms/r3/Makany_R3_mapping_normalization.pdf) | 26 |
 | R3 mapping diagram (A3) | [`r3/Makany_mapping_A3.pdf`](DB_project_handoff/plms/r3/Makany_mapping_A3.pdf) | 12 |
 | R3 data dictionary | [`r3/Makany_R3_data_dictionary.pdf`](DB_project_handoff/plms/r3/Makany_R3_data_dictionary.pdf) | 30 |
 | R3 SQL coding and database-state screenshots | [`r3/Makany_R3_SQL_code.pdf`](DB_project_handoff/plms/r3/Makany_R3_SQL_code.pdf) | 63 |
 | R4 reports, algebra and screenshots | [`r4/Makany_R4_reports.pdf`](DB_project_handoff/plms/r4/Makany_R4_reports.pdf) | 30 |
-| Bonus report | [`bonus/Makany_Bonus_report.pdf`](DB_project_handoff/plms/bonus/Makany_Bonus_report.pdf) | 18 |
+| Bonus report | [`bonus/Makany_Bonus_report.pdf`](DB_project_handoff/plms/bonus/Makany_Bonus_report.pdf) | 20 |
 
 [`PRINT_LIST.md`](DB_project_handoff/plms/PRINT_LIST.md) says exactly which files to print and which not to.
 
@@ -117,7 +117,7 @@ You do not need Oracle to review the documents. Open the PDFs on GitHub, or clon
 **Suggested reading order**
 
 1. `CLAUDE.md` (two minutes): scope, status pointer and the rules of work.
-2. R1 SRS: what the system must do (functional requirements FR-01 to FR-71, business rules, roles).
+2. R1 SRS: what the system must do (functional requirements FR-01 to FR-72, business rules, roles).
 3. R2 ERD page 1 (overview), then the group pages (A to K) for the details.
 4. R3 mapping and normalization: how the ERD became 78 tables and why 76 of them are in 3NF (PAYMENT and PAYMENT_TRANSACTION are below 3NF on purpose, with the reason stated).
 5. R3 data dictionary: every table and column, with its type, constraint and source.

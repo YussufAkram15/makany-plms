@@ -1,0 +1,1304 @@
+{
+ "views": [
+  "MGR_EMPLOYEE",
+  "MGR_EMPLOYEE_SHIFT",
+  "MGR_EVENT_ALLOCATION",
+  "MGR_GATE",
+  "MGR_HO_AMENITY",
+  "MGR_HO_COUPON",
+  "MGR_HO_DISCOUNT",
+  "MGR_HO_HOLIDAY",
+  "MGR_HO_SHIFT",
+  "MGR_HO_SPACE_TYPE",
+  "MGR_HO_SPECIAL_EVENT",
+  "MGR_LOT_AMENITY",
+  "MGR_OPERATING_HOURS",
+  "MGR_PARKING_LEVEL",
+  "MGR_PARKING_LOT",
+  "MGR_PARKING_SPACE",
+  "MGR_PARKING_ZONE",
+  "MGR_PEAK_PERIOD",
+  "MGR_SPACE_BLOCK",
+  "MGR_TARIFF",
+  "MGR_TARIFF_RULE",
+  "MGR_VEHICLE_TYPE_RATE",
+  "V_ALLOCATION_QUOTA",
+  "V_CAPACITY",
+  "V_COUPON_USES",
+  "V_CUSTOMER_CONTACT",
+  "V_DEVICE_SERVICE",
+  "V_DRAWER_EXPECTED",
+  "V_EMPLOYEE_DIRECTORY",
+  "V_INVOICE_TOTAL",
+  "V_KIOSKS",
+  "V_LOT_MAP",
+  "V_MGR_CAPACITY",
+  "V_MGR_LOT_MAP",
+  "V_MGR_OCCUPANCY",
+  "V_MGR_SESSIONS",
+  "V_MISSING_CHILDREN",
+  "V_MY_ACCOUNT",
+  "V_MY_PERMITS",
+  "V_MY_RESERVATIONS",
+  "V_MY_SESSIONS",
+  "V_PAYMENT_TOTAL",
+  "V_PERMIT_STATUS",
+  "V_REPORT_OCCUPANCY_NOW",
+  "V_REPORT_REFUNDS",
+  "V_REPORT_REVENUE_MONTHLY",
+  "V_REPORT_UNPAID_VIOLATIONS",
+  "V_RESERVATION_STATE",
+  "V_SESSION_STATE",
+  "V_SPACE_LOG_PREVIOUS",
+  "V_TICKET_LOST",
+  "V_VIOLATION_STATUS",
+  "V_WAITLIST_POSITION"
+ ],
+ "miss": 0,
+ "view_text": "SELECT t.\"PARKING_SPACE_ID\",t.\"PARKING_ZONE_ID\",t.\"SPACE_TYPE_ID\",t.\"SPACE_NUMBER\",t.\"SPACE_STATUS\" FROM parking_space t\nWHERE EXISTS (SELECT 1 FROM user_account ua JOIN employee e ON e.employee_id = ua.employee_id\n              WHERE ua.user_account_id = pkg_plms.account_id AND e.job_role = 'MANAGER' AND (e.parking_lot_id IS NULL OR e.parking_lot_id = (SELECT lv.parking_lot_id FROM parking_zone z JOIN parking_level lv ON lv.parking_level_id = z.parking_level_id WHERE z.parking_zone_id = t.parking_zone_id)))\nWITH CHECK OPTION",
+ "synonyms": [
+  [
+   "CAPACITY",
+   "PARKING.V_CAPACITY"
+  ],
+  [
+   "CUSTOMERS",
+   "PARKING.V_CUSTOMER_CONTACT"
+  ],
+  [
+   "LOTS",
+   "PARKING.PARKING_LOT"
+  ],
+  [
+   "MISSING_CHILDREN",
+   "PARKING.V_MISSING_CHILDREN"
+  ],
+  [
+   "MY_PERMITS",
+   "PARKING.V_MY_PERMITS"
+  ],
+  [
+   "MY_RESERVATIONS",
+   "PARKING.V_MY_RESERVATIONS"
+  ],
+  [
+   "MY_SESSIONS",
+   "PARKING.V_MY_SESSIONS"
+  ],
+  [
+   "OCCUPANCY_NOW",
+   "PARKING.V_REPORT_OCCUPANCY_NOW"
+  ],
+  [
+   "PAYMENTS",
+   "PARKING.PAYMENT"
+  ],
+  [
+   "PERMITS",
+   "PARKING.MONTHLY_PERMIT"
+  ],
+  [
+   "REFUNDS_REPORT",
+   "PARKING.V_REPORT_REFUNDS"
+  ],
+  [
+   "RESERVATIONS",
+   "PARKING.RESERVATION"
+  ],
+  [
+   "REVENUE_MONTHLY",
+   "PARKING.V_REPORT_REVENUE_MONTHLY"
+  ],
+  [
+   "SESSIONS",
+   "PARKING.PARKING_SESSION"
+  ],
+  [
+   "SPACES",
+   "PARKING.PARKING_SPACE"
+  ],
+  [
+   "STAFF",
+   "PARKING.V_EMPLOYEE_DIRECTORY"
+  ],
+  [
+   "UNPAID_FINES",
+   "PARKING.V_REPORT_UNPAID_VIOLATIONS"
+  ],
+  [
+   "VEHICLES",
+   "PARKING.VEHICLE"
+  ]
+ ],
+ "roles": {
+  "ROLE_ADMIN": [
+   "SELECT, INSERT, UPDATE and DELETE on 77 tables (every table except AUDIT_LOG, which the administrator can only read), and SELECT on all views. The administrator manages accounts and reads the audit log."
+  ],
+  "ROLE_MANAGER": [
+   "Read and write: MGR_EMPLOYEE (all), MGR_EMPLOYEE_SHIFT (all), MGR_EVENT_ALLOCATION (all), MGR_GATE (all), MGR_HO_AMENITY (all), MGR_HO_COUPON (all), MGR_HO_DISCOUNT (all), MGR_HO_HOLIDAY (all), MGR_HO_SHIFT (all), MGR_HO_SPACE_TYPE (all), MGR_HO_SPECIAL_EVENT (all), MGR_LOT_AMENITY (all), MGR_OPERATING_HOURS (all), MGR_PARKING_LEVEL (all), MGR_PARKING_LOT (all), MGR_PARKING_SPACE (all), MGR_PARKING_ZONE (all), MGR_PEAK_PERIOD (all), MGR_SPACE_BLOCK (all), MGR_TARIFF (all), MGR_TARIFF_RULE (all), MGR_VEHICLE_TYPE_RATE (all)",
+   "Read only: CITY, COUNTRY, CURRENCY, DISTRICT, HOLIDAY, SPACE_TYPE, SPECIAL_EVENT, VEHICLE_MODEL, VEHICLE_TYPE, V_EMPLOYEE_DIRECTORY, V_MGR_CAPACITY, V_MGR_LOT_MAP, V_MGR_OCCUPANCY, V_MGR_SESSIONS"
+  ],
+  "ROLE_CASHIER": [
+   "Read and write: CASH_DRAWER_SESSION (INSERT, SELECT, UPDATE of closed_at and counted_balance), GATE_OVERRIDE (INSERT, SELECT, UPDATE), LOST_TICKET_REPORT (INSERT, SELECT, UPDATE), PARKING_SESSION (INSERT, SELECT, UPDATE of exit_time), PAYMENT (INSERT, SELECT), PAYMENT_TRANSACTION (INSERT, SELECT), TICKET (INSERT, SELECT, UPDATE), VALET_REQUEST (INSERT, SELECT, UPDATE), VALIDATION_VOUCHER (SELECT, UPDATE)",
+   "Read only: CITY, COUNTRY, CURRENCY, DISTRICT, GATE, HOLIDAY, PARKING_LEVEL, PARKING_LOT, PARKING_SPACE, PARKING_ZONE, PEAK_PERIOD, SPACE_TYPE, SPECIAL_EVENT, TARIFF, TARIFF_RULE, VEHICLE, VEHICLE_MODEL, VEHICLE_TYPE, VEHICLE_TYPE_RATE, V_CUSTOMER_CONTACT, V_DRAWER_EXPECTED, V_EMPLOYEE_DIRECTORY, V_LOT_MAP, V_PAYMENT_TOTAL, V_SESSION_STATE, V_TICKET_LOST"
+  ],
+  "ROLE_ENFORCEMENT": [
+   "Read and write: BLACKLIST (all), INCIDENT (all), INCIDENT_PHOTO (all), INCIDENT_TYPE (all), VIOLATION (all), VIOLATION_PHOTO (all), VIOLATION_TYPE (all)",
+   "Read only: CITY, COUNTRY, CURRENCY, DISTRICT, GATE, HOLIDAY, PARKING_LEVEL, PARKING_LOT, PARKING_SPACE, PARKING_ZONE, PEAK_PERIOD, SPACE_TYPE, SPECIAL_EVENT, TARIFF, TARIFF_RULE, VEHICLE, VEHICLE_MODEL, VEHICLE_TYPE, VEHICLE_TYPE_RATE, V_CUSTOMER_CONTACT, V_EMPLOYEE_DIRECTORY, V_REPORT_UNPAID_VIOLATIONS, V_VIOLATION_STATUS"
+  ],
+  "ROLE_MAINTENANCE": [
+   "Read and write: MAINTENANCE_LOG (all), MAINTENANCE_TASK (all)",
+   "Read only: CAMERA, CITY, COUNTRY, CURRENCY, DEVICE, DISTRICT, EV_CHARGER, GATE, HOLIDAY, PARKING_LEVEL, PARKING_LOT, PARKING_SPACE, PARKING_ZONE, PAYMENT_KIOSK, PEAK_PERIOD, SENSOR, SPACE_TYPE, SPECIAL_EVENT, TARIFF, TARIFF_RULE, VEHICLE, VEHICLE_MODEL, VEHICLE_TYPE, VEHICLE_TYPE_RATE, V_CUSTOMER_CONTACT, V_DEVICE_SERVICE, V_EMPLOYEE_DIRECTORY"
+  ],
+  "ROLE_FINANCE": [
+   "Read and write: CASH_COLLECTION (all), CASH_DRAWER_SESSION (SELECT, UPDATE of reconciled_by_id), CORPORATE_ACCOUNT (all), CORPORATE_ALLOCATION (all), EXCHANGE_RATE (all), INVOICE (all), INVOICE_LINE (all), MERCHANT (all), PAYMENT (INSERT, SELECT, UPDATE), PAYMENT_TRANSACTION (INSERT, SELECT, UPDATE), REFUND (INSERT, SELECT, UPDATE), TAX (all), VALIDATION_VOUCHER (all)",
+   "Read only: CITY, COUNTRY, CURRENCY, DISTRICT, GATE, HOLIDAY, MONTHLY_PERMIT, PARKING_LEVEL, PARKING_LOT, PARKING_SESSION, PARKING_SPACE, PARKING_ZONE, PEAK_PERIOD, RESERVATION, SPACE_TYPE, SPECIAL_EVENT, TARIFF, TARIFF_RULE, VEHICLE, VEHICLE_MODEL, VEHICLE_TYPE, VEHICLE_TYPE_RATE, V_ALLOCATION_QUOTA, V_CUSTOMER_CONTACT, V_DRAWER_EXPECTED, V_EMPLOYEE_DIRECTORY, V_INVOICE_TOTAL, V_PAYMENT_TOTAL, V_REPORT_REFUNDS, V_REPORT_REVENUE_MONTHLY"
+  ],
+  "ROLE_ANALYST": [
+   "Read only: V_CAPACITY, V_REPORT_OCCUPANCY_NOW, V_REPORT_REFUNDS, V_REPORT_REVENUE_MONTHLY, V_REPORT_UNPAID_VIOLATIONS"
+  ],
+  "ROLE_FLOOR": [
+   "Read and write: GATE_OVERRIDE (INSERT, SELECT, UPDATE), LOST_TICKET_REPORT (INSERT, SELECT, UPDATE), TICKET (INSERT, SELECT, UPDATE), VALET_REQUEST (INSERT, SELECT, UPDATE)",
+   "Read only: CITY, COUNTRY, CURRENCY, DISTRICT, GATE, HOLIDAY, PARKING_LEVEL, PARKING_LOT, PARKING_SESSION, PARKING_SPACE, PARKING_ZONE, SPACE_TYPE, SPECIAL_EVENT, VEHICLE, VEHICLE_MODEL, VEHICLE_TYPE, V_LOT_MAP, V_SESSION_STATE, V_TICKET_LOST"
+  ]
+ },
+ "roles_test": {
+  "rows": [
+   [
+    "PASS",
+    "analyst reads the occupancy report view",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "analyst reads it through the public synonym OCCUPANCY_NOW",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "analyst reads a base table",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"PARKING_SESSION\" does not exist"
+   ],
+   [
+    "PASS",
+    "analyst changes a price",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"TARIFF_RULE\" does not exist"
+   ],
+   [
+    "PASS",
+    "cashier reads sessions through the synonym SESSIONS",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "cashier may update a session (closing it)",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "cashier may close a drawer (closed_at, counted_balance)",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "cashier changes a tariff rule (no pricing changes)",
+    "refused",
+    "ORA-41900: missing UPDATE privilege on \"PARKING\".\"TARIFF_RULE\""
+   ],
+   [
+    "PASS",
+    "cashier changes the opening balance of a drawer (only closing columns)",
+    "refused",
+    "ORA-41900: missing UPDATE privilege on \"PARKING\".\"CASH_DRAWER_SESSION\""
+   ],
+   [
+    "PASS",
+    "cashier reconciles a drawer (finance does that)",
+    "refused",
+    "ORA-41900: missing UPDATE privilege on \"PARKING\".\"CASH_DRAWER_SESSION\""
+   ],
+   [
+    "PASS",
+    "cashier deletes a payment",
+    "refused",
+    "ORA-41900: missing DELETE privilege on \"PARKING\".\"PAYMENT\""
+   ],
+   [
+    "PASS",
+    "cashier deletes a drawer session",
+    "refused",
+    "ORA-41900: missing DELETE privilege on \"PARKING\".\"CASH_DRAWER_SESSION\""
+   ],
+   [
+    "PASS",
+    "cashier reads violations",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"VIOLATION\" does not exist"
+   ],
+   [
+    "PASS",
+    "cashier reads refunds",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"REFUND\" does not exist"
+   ],
+   [
+    "PASS",
+    "cashier reads the national IDs of customers",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"CUSTOMER\" does not exist"
+   ],
+   [
+    "PASS",
+    "cashier reads customer contacts through the view CUSTOMERS (no national ID)",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "floor staff read sessions",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "floor staff read the session states",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "floor staff may write valet requests, tickets and gate overrides",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "floor staff may write tickets",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "floor staff close a session (the cashier does that)",
+    "refused",
+    "ORA-41900: missing UPDATE privilege on \"PARKING\".\"PARKING_SESSION\""
+   ],
+   [
+    "PASS",
+    "floor staff read payments",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"PAYMENT\" does not exist"
+   ],
+   [
+    "PASS",
+    "floor staff read cash drawers",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"CASH_DRAWER_SESSION\" does not exist"
+   ],
+   [
+    "PASS",
+    "floor staff read refunds",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"REFUND\" does not exist"
+   ],
+   [
+    "PASS",
+    "floor staff change a tariff rule",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"TARIFF_RULE\" does not exist"
+   ],
+   [
+    "PASS",
+    "floor staff read customer national IDs",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"CUSTOMER\" does not exist"
+   ],
+   [
+    "PASS",
+    "floor staff delete a ticket",
+    "refused",
+    "ORA-41900: missing DELETE privilege on \"PARKING\".\"TICKET\""
+   ],
+   [
+    "PASS",
+    "an attendant account signs in from DEMO_FLOOR",
+    "allowed",
+    "emp008"
+   ],
+   [
+    "PASS",
+    "an attendant account signs in from DEMO_CASHIER",
+    "refused",
+    "ORA-20100: Wrong username or password, or the account is not active."
+   ],
+   [
+    "PASS",
+    "enforcement reads the unpaid-fines view through the synonym",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "enforcement may insert a violation",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "enforcement reads payments",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"PAYMENT\" does not exist"
+   ],
+   [
+    "PASS",
+    "enforcement changes a tariff rule",
+    "refused",
+    "ORA-41900: missing UPDATE privilege on \"PARKING\".\"TARIFF_RULE\""
+   ],
+   [
+    "PASS",
+    "maintenance reads devices",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "maintenance may update a maintenance task",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "maintenance reads payments",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"PAYMENT\" does not exist"
+   ],
+   [
+    "PASS",
+    "maintenance changes a device",
+    "refused",
+    "ORA-41900: missing UPDATE privilege on \"PARKING\".\"DEVICE\""
+   ],
+   [
+    "PASS",
+    "finance reads payments through the synonym",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "finance reads the revenue report view",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "finance may update refunds",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "finance may reconcile a drawer (reconciled_by_id)",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "finance deletes a payment (money records are never deleted)",
+    "refused",
+    "ORA-41900: missing DELETE privilege on \"PARKING\".\"PAYMENT\""
+   ],
+   [
+    "PASS",
+    "finance deletes a refund",
+    "refused",
+    "ORA-41900: missing DELETE privilege on \"PARKING\".\"REFUND\""
+   ],
+   [
+    "PASS",
+    "finance changes a tariff rule",
+    "refused",
+    "ORA-41900: missing UPDATE privilege on \"PARKING\".\"TARIFF_RULE\""
+   ],
+   [
+    "PASS",
+    "finance reads violations",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"VIOLATION\" does not exist"
+   ],
+   [
+    "PASS",
+    "manager reads the base table PARKING_SPACE (only the scoped view)",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"PARKING_SPACE\" does not exist"
+   ],
+   [
+    "PASS",
+    "manager reads payments",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"PAYMENT\" does not exist"
+   ],
+   [
+    "PASS",
+    "manager not signed in sees no rows in MGR_PARKING_SPACE",
+    "own rows only",
+    "rows 0"
+   ],
+   [
+    "PASS",
+    "lot manager (emp005) sees only the own lot in the scoped views",
+    "own rows only",
+    "lots seen 1"
+   ],
+   [
+    "PASS",
+    "lot manager may update a space of the own lot",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "lot manager updates a space of ANOTHER lot: no row is visible, nothing changes",
+    "own rows only",
+    "rows updated 0"
+   ],
+   [
+    "PASS",
+    "lot manager inserts a space into a zone of ANOTHER lot (WITH CHECK OPTION)",
+    "refused",
+    "ORA-01402: view WITH CHECK OPTION where-clause violation"
+   ],
+   [
+    "PASS",
+    "manager may update a tariff rule of the own lot",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "a lot manager changes a head-office table (holidays): no row is visible, nothing changes",
+    "own rows only",
+    "rows updated 0"
+   ],
+   [
+    "PASS",
+    "a customer who sets CLIENT_IDENTIFIER himself still sees nothing",
+    "own rows only",
+    "rows 0"
+   ],
+   [
+    "PASS",
+    "a customer sets the secure context directly (only the login package may)",
+    "refused",
+    "ORA-01031: insufficient privileges"
+   ],
+   [
+    "PASS",
+    "login with a wrong password is refused (ORA-20100)",
+    "refused",
+    "ORA-20100: Wrong username or password, or the account is not active."
+   ],
+   [
+    "PASS",
+    "a manager's Oracle session signs in as the head-office administrator account",
+    "refused",
+    "ORA-20100: Wrong username or password, or the account is not active."
+   ],
+   [
+    "PASS",
+    "a lot manager gives an employee the job role ADMIN",
+    "refused",
+    "ORA-20120: Only an administrator may add an employee or change a job role, ID number or lot."
+   ],
+   [
+    "PASS",
+    "connecting directly as DEMO_ADMIN with the demo password",
+    "refused",
+    "ORA-01017: invalid credential or not authorized; logon denied"
+   ],
+   [
+    "PASS",
+    "the right password after five wrong ones is refused (account locked for 15 minutes)",
+    "refused",
+    "ORA-20100: Wrong username or password, or the account is not active."
+   ],
+   [
+    "PASS",
+    "the lock ends when the failures are older than 15 minutes (simulated by removing them)",
+    "allowed",
+    "login accepted again"
+   ],
+   [
+    "PASS",
+    "a manager reads all vehicles",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"VEHICLE\" does not exist"
+   ],
+   [
+    "PASS",
+    "a manager reads all customer contacts",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"V_CUSTOMER_CONTACT\" does not exist"
+   ],
+   [
+    "PASS",
+    "a manager reads the capacity of the own lot",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "a lot manager sees the capacity of one lot only",
+    "own rows only",
+    "lots 1"
+   ],
+   [
+    "PASS",
+    "a manager reads national_id of staff (the column is not in the view)",
+    "refused",
+    "ORA-00904: \"NATIONAL_ID\": invalid identifier"
+   ],
+   [
+    "PASS",
+    "a price change is audited with the Oracle user and the signed-in account",
+    "recorded",
+    "[('DEMO_MANAGER', 5, '24', '25'), ('DEMO_MANAGER', 5, '25', '24')]"
+   ],
+   [
+    "PASS",
+    "a change of a refund amount is audited (UPDATE, not only INSERT)",
+    "recorded",
+    "[('UPDATE', 'DEMO_FINANCE'), ('UPDATE', 'DEMO_FINANCE')]"
+   ],
+   [
+    "PASS",
+    "every refund of the sample data has an audit row (back-filled)",
+    "recorded",
+    "8 audit rows for 8 refunds"
+   ],
+   [
+    "PASS",
+    "the audit tests left the price and the refund unchanged",
+    "recorded",
+    "24.0 vs 24.0; 33.84 vs 33.84"
+   ],
+   [
+    "PASS",
+    "after REVOKE UPDATE the manager cannot change a tariff rule",
+    "refused",
+    "ORA-41900: missing UPDATE privilege on \"PARKING\".\"MGR_TARIFF_RULE\""
+   ],
+   [
+    "PASS",
+    "after GRANT UPDATE the manager can change it again",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "admin reads the audit log",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "admin reads payments",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "admin cannot change the audit log (append-only)",
+    "refused",
+    "ORA-41900: missing UPDATE privilege on \"PARKING\".\"AUDIT_LOG\""
+   ],
+   [
+    "PASS",
+    "admin cannot delete from the audit log",
+    "refused",
+    "ORA-41900: missing DELETE privilege on \"PARKING\".\"AUDIT_LOG\""
+   ],
+   [
+    "PASS",
+    "customer sees only own reservations",
+    "own rows only",
+    "1 vs 1"
+   ],
+   [
+    "PASS",
+    "customer does not see the reservations of another customer (own ids only)",
+    "own rows only",
+    ""
+   ],
+   [
+    "PASS",
+    "customer not signed in sees nothing",
+    "own rows only",
+    ""
+   ],
+   [
+    "PASS",
+    "customer reads the reservation table",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"RESERVATION\" does not exist"
+   ],
+   [
+    "PASS",
+    "customer reads customers",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"CUSTOMER\" does not exist"
+   ],
+   [
+    "PASS",
+    "login user reads only its own account after signing in",
+    "allowed",
+    ""
+   ],
+   [
+    "PASS",
+    "login user reads customers",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"CUSTOMER\" does not exist"
+   ],
+   [
+    "PASS",
+    "login user reads the password hashes",
+    "refused",
+    "ORA-00942: table or view \"PARKING\".\"USER_ACCOUNT\" does not exist"
+   ]
+  ],
+  "total": "85 checks, 85 passed, 0 failed"
+ },
+ "audit_triggers": [
+  "CASH_COLLECTION",
+  "CASH_DRAWER_SESSION",
+  "CHARGING_SESSION",
+  "CORPORATE_ALLOCATION",
+  "COUPON",
+  "DISCOUNT",
+  "EVENT_ALLOCATION",
+  "EV_CHARGER",
+  "EXCHANGE_RATE",
+  "HOLIDAY",
+  "INVOICE_LINE",
+  "LOST_TICKET_REPORT",
+  "MAINTENANCE_LOG",
+  "PARKING_SESSION",
+  "PAYMENT",
+  "PAYMENT_TRANSACTION",
+  "PEAK_PERIOD",
+  "REFUND",
+  "RESERVATION",
+  "SPACE_TYPE",
+  "SUBSCRIPTION_PLAN",
+  "TARIFF",
+  "TARIFF_RULE",
+  "TAX",
+  "USER_ACCOUNT",
+  "VALET_REQUEST",
+  "VALIDATION_VOUCHER",
+  "VEHICLE_TYPE_RATE",
+  "VIOLATION",
+  "VIOLATION_TYPE"
+ ],
+ "audit_sample": [
+  [
+   "287",
+   "DEMO_MANAGER",
+   "TARIFF_RULE",
+   "1",
+   "0",
+   "UPDATE",
+   "PRICE",
+   "24",
+   "25"
+  ],
+  [
+   "288",
+   "DEMO_MANAGER",
+   "TARIFF_RULE",
+   "1",
+   "0",
+   "UPDATE",
+   "PRICE",
+   "25",
+   "24"
+  ]
+ ],
+ "kiosk_test": {
+  "rows": [
+   [
+    "PASS",
+    "the quote finds the car by plate (case and spaces ignored) and names its lot"
+   ],
+   [
+    "PASS",
+    "the quoted fee equals FN_EXIT_FEE (to the cent, the clock moves seconds)"
+   ],
+   [
+    "PASS",
+    "the quote adds the tax of the country (VAT)"
+   ],
+   [
+    "PASS",
+    "the quote does not depend on the caller's session time zone"
+   ],
+   [
+    "PASS",
+    "an unknown plate gets a plain message"
+   ],
+   [
+    "PASS",
+    "an empty plate gets a plain message"
+   ],
+   [
+    "PASS",
+    "a plate that is far too long gets a plain message"
+   ],
+   [
+    "PASS",
+    "a kiosk that does not exist is refused with its own message"
+   ],
+   [
+    "PASS",
+    "no kiosk at all is refused"
+   ],
+   [
+    "PASS",
+    "no payment method is refused with the right message"
+   ],
+   [
+    "PASS",
+    "a kiosk of another lot is refused"
+   ],
+   [
+    "PASS",
+    "a payment method that does not exist is refused"
+   ],
+   [
+    "PASS",
+    "a fee that went up since the quote is refused"
+   ],
+   [
+    "PASS",
+    "nothing was recorded by the refused attempts"
+   ],
+   [
+    "PASS",
+    "the payment is recorded against the kiosk with its approved transaction"
+   ],
+   [
+    "PASS",
+    "the session is closed"
+   ],
+   [
+    "PASS",
+    "the space is not occupied any more"
+   ],
+   [
+    "PASS",
+    "paying again for the same plate is refused (no open session)"
+   ],
+   [
+    "PASS",
+    "a car that has just left or paid gets that message, not 'no car here'"
+   ],
+   [
+    "PASS",
+    "a plate that never parked here still gets 'no car with this plate'"
+   ],
+   [
+    "PASS",
+    "... with the plain no-car message"
+   ],
+   [
+    "PASS",
+    "a stay that owes nothing is also checked: no kiosk, or another lot's kiosk, is refused"
+   ],
+   [
+    "PASS",
+    "a zero-fee stay cannot be closed at the kiosk of another lot"
+   ],
+   [
+    "PASS",
+    "a stay covered by a permit leaves without any payment"
+   ],
+   [
+    "PASS",
+    "the kiosk cannot read payments"
+   ],
+   [
+    "PASS",
+    "the kiosk cannot read vehicles"
+   ],
+   [
+    "PASS",
+    "the kiosk cannot read customers"
+   ],
+   [
+    "PASS",
+    "the kiosk cannot read sessions"
+   ],
+   [
+    "PASS",
+    "the kiosk cannot read accounts"
+   ],
+   [
+    "PASS",
+    "the kiosk cannot change sessions directly"
+   ],
+   [
+    "PASS",
+    "two kiosks paying for one plate at the same moment: exactly one payment is written, one kiosk is told it paid"
+   ],
+   [
+    "PASS",
+    "... and the other kiosk gets a plain message (ORA-20130), not a raw Oracle error"
+   ],
+   [
+    "PASS",
+    "a stay already paid at the cashier is not paid again at the kiosk"
+   ],
+   [
+    "PASS",
+    "the kiosk credential cannot open another role user (DEMO_ADMIN)"
+   ],
+   [
+    "PASS",
+    "the kiosk credential cannot open the kiosk through the staff gateway DEMO_LOGIN"
+   ],
+   [
+    "PASS",
+    "the kiosk cannot call the login package"
+   ],
+   [
+    "PASS",
+    "the kiosk lists the kiosks (4)"
+   ],
+   [
+    "PASS",
+    "the test restored the data (12 open sessions, no payment left on them)"
+   ]
+  ],
+  "total": "38 checks, 38 passed, 0 failed"
+ },
+ "qr_test": {
+  "rows": [
+   [
+    "PASS",
+    "canonical QR payload format"
+   ],
+   [
+    "PASS",
+    "parse canonical QR payload"
+   ],
+   [
+    "PASS",
+    "parse JSON QR payload to canonical"
+   ],
+   [
+    "PASS",
+    "QR pass PNG created on disk"
+   ],
+   [
+    "PASS",
+    "OpenCV scanner decodes generated QR pass accurately"
+   ],
+   [
+    "PASS",
+    "email has plain text, HTML, inline CID and PNG attachment"
+   ],
+   [
+    "PASS",
+    "live REGISTER_DRIVER creates customer + vehicle + QR code"
+   ],
+   [
+    "PASS",
+    "live REGISTER_DRIVER stores the phone number, so rule R23 (V_MISSING_CHILDREN) finds nothing missing"
+   ],
+   [
+    "PASS",
+    "live REGISTER_DRIVER refuses the phone None (ORA-20134)"
+   ],
+   [
+    "PASS",
+    "live REGISTER_DRIVER refuses the phone '123' (ORA-20134)"
+   ],
+   [
+    "PASS",
+    "live REGISTER_DRIVER refuses the phone 'abc defg hij' (ORA-20134)"
+   ],
+   [
+    "PASS",
+    "live round-trip: generated pass scanned back to Oracle QR"
+   ],
+   [
+    "PASS",
+    "live QR_ENTER opens session + ticket"
+   ],
+   [
+    "PASS",
+    "live QR_ENTER puts a walk-in in a STANDARD space (never accessible, premium or charging)"
+   ],
+   [
+    "PASS",
+    "live duplicate QR_ENTER refused (ORA-20136)"
+   ],
+   [
+    "PASS",
+    "live QR_QUOTE resolves open stay and computes total"
+   ],
+   [
+    "PASS",
+    "live QR stay is priced by FN_EXIT_FEE, the same fee as any other stay (no special QR rate)"
+   ],
+   [
+    "PASS",
+    "live QR fee for a stay of about 2 hours is a real tariff amount: above 0 and nowhere near 10,000 per hour (if this fails with 0, the space was used less than an hour ago)"
+   ],
+   [
+    "PASS",
+    "live QR_QUOTE at the kiosk of another lot is refused (ORA-20132)"
+   ],
+   [
+    "PASS",
+    "live PAY closes QR session and opens exit barrier"
+   ],
+   [
+    "PASS",
+    "live REGISTER_DRIVER refuses a plate that is already in VEHICLE (ORA-20134)"
+   ],
+   [
+    "PASS",
+    "... and no customer was created by the refused registration"
+   ],
+   [
+    "PASS",
+    "live QR stay in a Saudi lot is quoted in SAR with the tariff fee"
+   ]
+  ],
+  "total": "QR flow checks: 23/23 PASS"
+ },
+ "gui_test": {
+  "rows": [
+   [
+    "PASS",
+    "number field: 1,000 reads as 1000, 2,5 as 2.5, nonsense is refused"
+   ],
+   [
+    "PASS",
+    "CUSTOMER insert"
+   ],
+   [
+    "PASS",
+    "CUSTOMER update"
+   ],
+   [
+    "PASS",
+    "VEHICLE insert"
+   ],
+   [
+    "PASS",
+    "VEHICLE update"
+   ],
+   [
+    "PASS",
+    "PARKING_LOT insert"
+   ],
+   [
+    "PASS",
+    "PARKING_LOT update"
+   ],
+   [
+    "PASS",
+    "PARKING_SPACE insert"
+   ],
+   [
+    "PASS",
+    "PARKING_SPACE update"
+   ],
+   [
+    "PASS",
+    "PARKING_SESSION insert"
+   ],
+   [
+    "PASS",
+    "PARKING_SESSION update (exit time)"
+   ],
+   [
+    "PASS",
+    "RESERVATION insert"
+   ],
+   [
+    "PASS",
+    "RESERVATION update (cancel)"
+   ],
+   [
+    "PASS",
+    "MONTHLY_PERMIT insert"
+   ],
+   [
+    "PASS",
+    "MONTHLY_PERMIT update (suspend)"
+   ],
+   [
+    "PASS",
+    "PAYMENT insert (booking payment of the reservation)"
+   ],
+   [
+    "PASS",
+    "PAYMENT update (amount)"
+   ],
+   [
+    "PASS",
+    "SELECT lists the payments (newest first, includes the new one)"
+   ],
+   [
+    "PASS",
+    "PAYMENT delete"
+   ],
+   [
+    "PASS",
+    "MONTHLY_PERMIT delete"
+   ],
+   [
+    "PASS",
+    "RESERVATION delete"
+   ],
+   [
+    "PASS",
+    "PARKING_SESSION delete"
+   ],
+   [
+    "PASS",
+    "PARKING_SPACE delete"
+   ],
+   [
+    "PASS",
+    "PARKING_LOT delete"
+   ],
+   [
+    "PASS",
+    "VEHICLE delete"
+   ],
+   [
+    "PASS",
+    "CUSTOMER delete"
+   ],
+   [
+    "PASS",
+    "the 8 core tables hold exactly the rows they held before"
+   ],
+   [
+    "PASS",
+    "cashier INSERT into PARKING_LOT is refused (message shown in the GUI)"
+   ],
+   [
+    "PASS",
+    "cashier UPDATE of PARKING_LOT is refused"
+   ],
+   [
+    "PASS",
+    "sign-in with the right password sets the identity (emp001 is the administrator)"
+   ],
+   [
+    "PASS",
+    "sign-in with a wrong password is refused (ORA-20100)"
+   ],
+   [
+    "PASS",
+    "an update with no changed column sends nothing"
+   ],
+   [
+    "PASS",
+    "a bad date gives a plain message, not a Python error"
+   ],
+   [
+    "PASS",
+    "every Oracle user of a role has a screen list; the manager works on scoped views only"
+   ],
+   [
+    "PASS",
+    "a time typed as 11:00 PM and as 23:00 is the same value"
+   ],
+   [
+    "PASS",
+    "the grid shows times in 12-hour format"
+   ],
+   [
+    "PASS",
+    "manager's Employee screen lists the scoped view without national_id"
+   ],
+   [
+    "PASS",
+    "cashier: Payment gets Insert only, no Update or Delete button"
+   ],
+   [
+    "PASS",
+    "cashier: Parking session has no Delete button"
+   ],
+   [
+    "PASS",
+    "admin: all three buttons on Parking lot"
+   ]
+  ],
+  "total": "40 checks, 40 passed, 0 failed"
+ },
+ "fee": [
+  819,
+  819
+ ],
+ "opt_test": {
+  "rows": [
+   [
+    "PASS",
+    "11  S1 linear search: Full table scan, every block is read",
+    "5"
+   ],
+   [
+    "PASS",
+    "11  S3 primary index, one record: Primary key equality: one index probe",
+    "1"
+   ],
+   [
+    "PASS",
+    "11  S4 primary index, ordered records: Primary key range: the leaves are read in order",
+    "3"
+   ],
+   [
+    "PASS",
+    "11  S6 B+-tree secondary index: Range on a secondary index (new index IX_PAYMENT_CREATED_AT)",
+    "4"
+   ],
+   [
+    "PASS",
+    "11  S6 B+-tree secondary index: Equality on a unique secondary index",
+    "1"
+   ],
+   [
+    "PASS",
+    "11  S7b functional index: Plate lookup ignoring case and spaces (new functional index on REPLACE(UPPER(plate_number), ' ', ''))",
+    "2"
+   ],
+   [
+    "PASS",
+    "11  S7b functional index (CASE expression, sparse): Open stays only: the index key is NULL, so not stored, once exit_time is set",
+    "2"
+   ],
+   [
+    "PASS",
+    "12  S8 conjunctive selection, individual index: One condition uses an index, the other is checked on the rows found (filter)",
+    "2"
+   ],
+   [
+    "PASS",
+    "12  S9 conjunctive selection, composite index: Two conditions answered by one composite index (status, end date)",
+    "2"
+   ],
+   [
+    "PASS",
+    "12  S10 conjunctive selection, intersection of record pointers: Two single-column indexes: their record pointers (rowids) are intersected",
+    "6"
+   ],
+   [
+    "PASS",
+    "13  Disjunction as a union of two searches: OR: each condition uses its own index, the results are concatenated",
+    "3"
+   ],
+   [
+    "PASS",
+    "13  Disjunction as a union of record pointers: OR: the rowids of both indexes are merged (BITMAP OR)",
+    "2"
+   ],
+   [
+    "PASS",
+    "13, 16  Optimizer's own choice for the OR: The same OR without a hint: the optimizer takes the cheapest of the two plans above",
+    "2"
+   ],
+   [
+    "PASS",
+    "13  Disjunction, no index on both sides: OR on a small table: one linear scan is cheapest",
+    "3"
+   ],
+   [
+    "PASS",
+    "3, 4  Correlated subquery, unnested: Sessions longer than the average stay of their own vehicle: the optimizer turns the subquery into a join",
+    "11"
+   ],
+   [
+    "PASS",
+    "4  Correlated subquery, nested-loop style: The same query with unnesting forbidden: the subquery is evaluated per outer row (FILTER; Oracle reuses the result for equal vehicle ids)",
+    "502"
+   ],
+   [
+    "PASS",
+    "4  Uncorrelated subquery: The inner query does not use the outer row, so it is evaluated once",
+    "10"
+   ],
+   [
+    "PASS",
+    "5  Semi-join: EXISTS: customers that have a reservation (stop at the first match)",
+    "1"
+   ],
+   [
+    "PASS",
+    "5  Semi-join: The same EXISTS as a hash semi-join",
+    "2"
+   ],
+   [
+    "PASS",
+    "6  Anti-join: NOT EXISTS: customers without a reservation",
+    "1"
+   ],
+   [
+    "PASS",
+    "6  Anti-join: The same NOT EXISTS as a hash anti-join",
+    "2"
+   ],
+   [
+    "PASS",
+    "6  Anti-join: NOT IN gives the same anti-join (both columns are NOT NULL)",
+    "1"
+   ],
+   [
+    "PASS",
+    "16  Optimizer's own choice: Sessions joined to payments, no hint: the cheapest plan is chosen",
+    "10"
+   ],
+   [
+    "PASS",
+    "16  Sort-merge join (J2): Both inputs are sorted on the join column (SORT JOIN), then merged (MERGE JOIN)",
+    "12"
+   ],
+   [
+    "PASS",
+    "16  Hash join: The same join with a hash table on the smaller input",
+    "10"
+   ],
+   [
+    "PASS",
+    "16  Nested-loop join: The same join, one index probe per outer row",
+    "865"
+   ],
+   [
+    "PASS",
+    "7  Sorting a table: ORDER BY on a column without an index: the whole table is sorted (in memory: 13 blocks)",
+    "6"
+   ],
+   [
+    "PASS",
+    "7  External sorting: A sort that does not fit in memory: 740,000 rows are sorted, the plan needs about 96 MB of temporary disk space",
+    "18720"
+   ]
+  ],
+  "total": "57 checks, 57 passed, 0 failed"
+ }
+}

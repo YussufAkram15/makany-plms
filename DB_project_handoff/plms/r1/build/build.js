@@ -74,7 +74,7 @@ for (const b of S) {
   }
   if (b.t === 'stakeCheck') {
     const all = new Set(); b.stake.forEach(r => frNums(r[2]).forEach(n => all.add(n)));
-    const missing = []; for (let i = 1; i <= 71; i++) if (!all.has(i)) missing.push(i);
+    const missing = []; for (let i = 1; i <= 72; i++) if (!all.has(i)) missing.push(i);
     if (missing.length) throw new Error('FRs without stakeholder: ' + missing.join(','));
   }
 }

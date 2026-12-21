@@ -1,5 +1,5 @@
 // SRS v1.2 content. Keeps the teammate's v1.0 structure and wording; v1.1 changes are in ../R1_changes_v1.1.md,
-// v1.2 changes (18 Dec 2026 review fixes) are in review/fixlog_srs.md. Every count must match review/counts.json.
+// v1.2 changes (18 Dec 2026 review fixes) are in review/fixlog_srs.md; 21-22 Dec 2026: QR pass (FR-71), live lot map (FR-72), performance (NFR-07), report list as in R4. Every count must match review/counts.json.
 module.exports = function content(cfg) {
   const prepaid = cfg.reservation === 'prepaid';
   const deposit = cfg.reservation === 'deposit';
@@ -28,7 +28,7 @@ module.exports = function content(cfg) {
     ['Reservation', prepaid ? 'A booked space for a set time window and a given vehicle, paid when it is booked'
       : deposit ? 'A booked space for a set time window and a given vehicle, held by a booking fee paid when it is booked'
       : 'A booked space for a set time window and a given vehicle, paid at exit with the session'],
-    ['Premium parking', 'A space type with a higher price multiplier (FR-09); a premium space can be reserved like any other space'],
+    ['Premium parking', 'A space type with a higher price multiplier (FR-09)'],
     ['Permit', 'A monthly parking right bought under a subscription plan'],
     ['No-show', 'A reservation whose window ended without any session using it'],
     ['ANPR', 'Automatic number plate recognition by camera'],
@@ -49,7 +49,7 @@ module.exports = function content(cfg) {
   // ---------- 2 ----------
   h1('2. Business Context');
   h2('2.1 Business story');
-  p('The Operator runs lots in several countries, with its head office in Egypt. Each country charges in its own currency, and head office needs revenue in one reporting currency, which requires exchange rates. Drivers pay at exit at a kiosk, at the cashier, or at the cashier. Customers use the GUI to read their own reservations, permits and sessions; booking and paying for them is done by staff and at the kiosk. Mall merchants validate parking for their customers. Companies rent spaces for their staff. Management adjusts prices by area, time and event.');
+  p('The Operator runs lots in several countries, with its head office in Egypt. Each country charges in its own currency, and head office needs revenue in one reporting currency, which requires exchange rates. Drivers pay at exit at the kiosk or at the cashier. A driver can also register at the kiosk and then enter and leave by scanning a QR pass. Customers use the GUI to read their own reservations, permits and sessions; staff book and sell them, and the kiosk takes the fee of a stay. Mall merchants validate parking for their customers. Companies rent spaces for their staff. Management adjusts prices by area, time and event.');
   h2('2.2 Business requirements (objectives)');
   table(['ID', 'Objective'], [
     ['BO-1', 'Show which spaces are free or occupied in every lot in real time'],
@@ -65,7 +65,7 @@ module.exports = function content(cfg) {
     '**A-2** The reporting currency is EGP.',
     '**A-3** Tariffs and amounts shown in examples are illustrative sample data, not real prices.',
     '**A-4** The team has six members. The course TA approved this, although the specification asks for groups of five; the TA and the approval date are written on the cover page.',
-    '**A-5** The space of a session is known at entry: the cashier records the entry and assigns it, or it is the space whose sensor first reports the vehicle. A session is always recorded with its space.',
+    '**A-5** The space of a session is known at entry: the cashier records the entry and assigns it, or it is the space whose sensor first reports the vehicle, or the kiosk assigns it at a QR entry (a free space, or the space of a driver\'s paid reservation). A session is always recorded with its space.',
     '**C-1** Deliverables: R1 requirements and stakeholders; R2 entity-relationship diagram printed on A3; R3 schema and data dictionary; R4 SQL (DQL) reports with output screenshots and the relational algebra of each query; and the bonus items: a GUI with all DML statements, enhancements to the GUI or database, views and synonyms, and user control.',
     '**C-2** All documents are handed in as a hard copy with a cover page holding a table of the team leader and the team members (name, student ID, lab), and are discussed with the TA in the lab at practical and theoretical levels.',
   ]);
@@ -73,21 +73,21 @@ module.exports = function content(cfg) {
   // ---------- 3 ----------
   h1('3. Stakeholders and Their Requirements');
   const stake = [
-    ['Customer (driver)', 'Registers, parks, reserves, buys permits, charges an EV, pays fees and fines, receives notifications. Needs: a free space quickly and a correct, explained fee', 'FR-15, FR-21, FR-23, FR-32, FR-33, FR-40 to FR-52, FR-62, FR-71'],
-    ['Corporate account manager', 'Rents spaces and access tags for employee vehicles. Has no login: the finance officer records the account, its allocations and its permits. Needs: a fixed monthly bill and a guaranteed number of spaces', 'FR-28 to FR-30, FR-49'],
-    ['Operator management', 'Head-office managers who set prices and vehicle classes, and analysts who read analytics across countries. Needs: revenue and occupancy figures to adjust prices', 'FR-01 to FR-05, FR-31, FR-35 to FR-39, FR-66 to FR-68'],
-    ['Lot manager', 'Runs one lot: spaces, devices, staff, blocks, blacklist, incidents. Needs: a live picture of the lot and control of its staff', 'FR-06 to FR-14, FR-16, FR-24, FR-25, FR-27, FR-61'],
-    ['Cashier', 'Records entries and exits, takes cash and card payments, keeps a drawer, handles lost tickets, overrides and merchant vouchers at exit. Needs: fast, correct exits and a balanced drawer', 'FR-17, FR-22, FR-41, FR-43, FR-44, FR-52, FR-57, FR-70'],
-    ['Gate attendant', 'Works at the gates: issues entry tickets, takes lost-ticket reports, records gate overrides. Handles no money and records no sessions. Needs: the open sessions of the lot', 'FR-22, FR-41, FR-43'],
-    ['Valet attendant', 'Parks and returns customer cars. Needs: the list of open valet requests', 'FR-42'],
-    ['Enforcement officer', 'Issues violations and reports offenders for the blacklist. Needs: the vehicle and its owner from the plate', 'FR-27, FR-59, FR-60'],
-    ['Maintenance technician', 'Services devices and spaces. Needs: the open tasks of the lot', 'FR-16, FR-18 to FR-20'],
-    ['Finance officer', 'Invoices, refunds, reconciliation, tax; records corporate accounts and merchants. Needs: payments that add up and an audit trail', 'FR-52 to FR-58'],
-    ['Merchant', 'Validates parking for its customers. Has no login: the finance officer registers the merchant and issues its vouchers, and the cashier redeems a voucher at exit. Needs: vouchers accepted only in its own lot', 'FR-34'],
-    ['System administrator', 'Accounts, roles, audit, GUI access. Needs: control over who may do what', 'FR-26, FR-63 to FR-65, FR-69'],
+    ['Customer (driver)', 'Registers, parks, reserves, buys permits, charges an EV, pays fees and fines, receives notifications. Wants a free space quickly and a fee they can check', 'FR-15, FR-21, FR-23, FR-32, FR-33, FR-40 to FR-52, FR-62, FR-70, FR-71'],
+    ['Corporate account manager', 'Rents spaces and access tags for employee vehicles. Has no login: the finance officer records the account, its allocations and its permits. Wants a fixed monthly bill and a guaranteed number of spaces', 'FR-28 to FR-30, FR-49'],
+    ['Operator management', 'Head-office managers set prices and vehicle classes; analysts read analytics across countries. Both use revenue and occupancy figures to adjust prices', 'FR-01 to FR-05, FR-31, FR-35 to FR-39, FR-66 to FR-68, FR-72'],
+    ['Lot manager', 'Runs one lot: spaces, devices, staff, blocks, blacklist, incidents. Watches the lot on the live map and controls its staff', 'FR-06 to FR-14, FR-16, FR-24, FR-25, FR-27, FR-61, FR-72'],
+    ['Cashier', 'Records entries and exits, takes cash and card payments, keeps a drawer, handles lost tickets, overrides and merchant vouchers at exit. Must close exits quickly and end each shift with a balanced drawer', 'FR-17, FR-22, FR-41, FR-43, FR-44, FR-52, FR-57, FR-72'],
+    ['Gate attendant', 'Works at the gates: issues entry tickets, takes lost-ticket reports, records gate overrides. Handles no money and records no sessions. Reads the open sessions of the lot and the live map', 'FR-22, FR-41, FR-43, FR-72'],
+    ['Valet attendant', 'Parks and returns customer cars from the list of open valet requests', 'FR-42'],
+    ['Enforcement officer', 'Issues violations and reports offenders for the blacklist. Looks up the vehicle and its owner from the plate', 'FR-27, FR-59, FR-60'],
+    ['Maintenance technician', 'Services devices and spaces from the list of open tasks of the lot', 'FR-16, FR-18 to FR-20'],
+    ['Finance officer', 'Invoices, refunds, reconciliation, tax; records corporate accounts and merchants. Relies on payments that add up and an audit trail', 'FR-52 to FR-58'],
+    ['Merchant', 'Validates parking for its customers. Has no login: the finance officer registers the merchant and issues its vouchers, and the cashier redeems a voucher at exit. Its vouchers are accepted only in its own lot', 'FR-34'],
+    ['System administrator', 'Accounts, roles, audit, GUI access. Decides who may do what', 'FR-26, FR-63 to FR-65, FR-69, FR-72'],
   ];
   table(['Stakeholder', 'Description and needs', 'Main requirements'], stake, [2100, 4246, 3400]);
-  p('Every functional requirement from FR-01 to FR-71 has at least one stakeholder in this table. Section 8 maps each stakeholder to its login, job role and Oracle role.');
+  p('Every functional requirement from FR-01 to FR-72 has at least one stakeholder in this table. Section 8 maps each stakeholder to its login, job role and Oracle role.');
   S.push({ t: 'stakeCheck', stake });
 
   // ---------- 4 ----------
@@ -99,7 +99,7 @@ module.exports = function content(cfg) {
     ['FR-02', 'Store countries, each with one currency; store cities (holding the time zone) and districts; a country may be stored before any of its cities', 'M'],
     ['FR-03', 'Store exchange rates between two different currencies by date, unique per currency pair and date', 'M'],
     ['FR-04', 'Store tax rates per country and apply them to payments', 'M'],
-    ['FR-05', 'Give each district a demand level (Low, Medium, High) set by management as an analytics label; report 16 uses it, and it does not change the price', 'M'],
+    ['FR-05', 'Give each district a demand level (Low, Medium, High) set by management as an analytics label; it is stored for analysis and does not change the price', 'M'],
   ]);
   fr('4.2 Facilities and spaces', [
     ['FR-06', 'Store lots under districts, with a name, address and status, and the operator that runs each lot', 'M'],
@@ -126,7 +126,7 @@ module.exports = function content(cfg) {
     ['FR-23', 'Store customers with one or more phone numbers; the national ID is optional so foreigners can register', 'M'],
     ['FR-24', 'Store employees with a job role and an optional supervisor; lot is optional for head-office staff', 'M'],
     ['FR-25', 'Store shifts and assign employees to shifts by date', 'M'],
-    ['FR-26', 'Store GUI logins; each login belongs to exactly one employee or one customer. Merchants and corporate account managers have no login (Section 8)', 'M'],
+    ['FR-26', 'Store GUI logins; each login belongs to exactly one employee or one customer. Merchants and corporate account managers have no login (Section 8). Five wrong passwords within 15 minutes lock the account for the rest of that window', 'M'],
     ['FR-27', 'Keep a blacklist of vehicles or customers (at least one), recording who added the entry', 'M'],
     ['FR-28', 'Store access credentials (RFID tag, card, QR) with type, serial number, expiry and status', 'M'],
     ['FR-29', 'Replace a lost credential by issuing a new one for the same permit', 'S'],
@@ -178,7 +178,7 @@ module.exports = function content(cfg) {
     ['FR-60', 'Derive paid or unpaid status of a violation from its payment', 'M'],
     ['FR-61', 'Store incident types and incidents reported by an employee, each at a lot, with the vehicle involved, if any, and any number of photos', 'M'],
     ['FR-62', 'Store notifications linked to exactly one of a reservation, a permit or a violation; the recipient follows BR-19', 'M'],
-    ['FR-63', 'Record who changed a price or approved a refund, with Oracle user and application user, and the key of the changed row', 'M'],
+    ['FR-63', 'Record in AUDIT_LOG who changed or deleted a price, fine, refund, payment amount or account status (30 tables), with Oracle user, application user and the key of the changed row; each wrong password is logged too', 'M'],
     ['FR-64', 'Enforce role-based access with Oracle roles (Section 8)', 'M'],
     ['FR-65', 'Provide views and synonyms for common reports', 'M'],
   ]);
@@ -189,14 +189,15 @@ module.exports = function content(cfg) {
   ]);
   fr('4.12 Application', [
     ['FR-69', 'Provide a desktop GUI (Python CustomTkinter with the oracledb driver) where staff and customers sign in through USER_ACCOUNT; staff run INSERT, UPDATE, DELETE and SELECT on the tables of their role (the administrator on the core tables, NFR-05), customers read their own reservations, permits and sessions; each user sees only the screens their role allows', 'M'],
-    ['FR-70', 'Calculate the exit fee inside the database with a PL/SQL function that applies BR-01, so the GUI and the reports use the same rule', 'S'],
-    ['FR-71', 'Provide a pay-on-foot kiosk screen: a driver without an account enters the plate, sees the fee, pays by card, cash or wallet and the exit is set. The kiosk connects as its own Oracle user that can only call the kiosk package (quote and pay) and read the kiosk list; it can read or write no table', 'S'],
+    ['FR-70', 'Calculate the exit fee inside the database with a PL/SQL function that applies BR-01, so the kiosk quotes and charges exactly the fee that BR-01 defines', 'S'],
+    ['FR-71', 'Provide a pay-on-foot kiosk screen: a driver without an account enters the plate or scans a QR pass, sees the fee, pays by card, cash or wallet and the exit is set. A driver can first register at the kiosk (name, e-mail, phone and plate; a plate already stored is refused) and receives the QR pass by e-mail; scanning it at entry opens the session and its ticket in a free space, or in the space of the driver\'s paid reservation. The QR text is MAKANY-QR, the customer number and the plate, separated by "|"; it is not an access credential (FR-28). The kiosk connects as its own Oracle user that can call only the kiosk package (quote, pay, register, QR entry, QR quote) and read the kiosk list; it can read or write no table', 'S'],
+    ['FR-72', 'Show a read-only live lot map in the staff GUI: one tile for every space with its status now and, for users who may read vehicles (administrator, cashier, floor staff), the plate and the minutes parked; a lot manager sees only the own lot and no plates, a head-office manager sees all lots', 'S'],
   ]);
 
   // ---------- 5 ----------
   h1('5. Business Rules');
   h2('5.1 Pricing and payment rules');
-  p('**BR-01 Fee formula.** The fee is calculated in this order, and every team member must be able to do it on paper:');
+  p('**BR-01 Fee formula.** The fee is calculated in this order:');
   steps([
     "Find the tariff of the space's zone that is valid at entry time. It stays fixed for the whole stay (BR-14).",
     'Take the duration price from the tariff rules, for each 24-hour block of the stay (BR-13).',
@@ -212,7 +213,7 @@ module.exports = function content(cfg) {
   p('**Worked example 3** (special event): a 30-hour stay that overlaps a concert at the lot whose flat rate is 150.00. The event test (step 4) applies, so no blocks are priced: the parking fee is 150.00 once for the whole stay, not per block; tax at 14% is 21.00. Total = 171.00 EGP.');
   p('**BR-02 One payment per session.** A session is paid once, at exit, for everything it still owes: the parking fee not covered by a reservation or permit (BR-15), charging cost, valet fee and lost-ticket penalty. Fines are paid separately, so a payment may point to a violation.');
   p('**BR-03 Exclusive arc.** A payment pays for exactly one of session, reservation, permit or violation (CHECK constraint). All 12 exclusive-arc CHECK constraints are listed in Section 6.');
-  p('**BR-04 Historical snapshots.** These 8 values are stored as they were when the event happened, so later price or layout changes never rewrite history: PAYMENT.base_amount and PAYMENT.discount_value; VIOLATION.fine_amount; INVOICE_LINE.line_amount; RESERVATION.quoted_price; CHARGING_SESSION.charging_cost; PARKING_SESSION.tariff_id (the tariff valid at entry); SPACE_OCCUPANCY_LOG.parking_space_id (the space at the time of the event, BR-20). Two further payment values can be derived but are kept on purpose, see BR-05.');
+  p('**BR-04 Historical snapshots.** These 8 values are stored as they were when the event happened, so a later price or layout change does not alter an old record: PAYMENT.base_amount and PAYMENT.discount_value; VIOLATION.fine_amount; INVOICE_LINE.line_amount; RESERVATION.quoted_price; CHARGING_SESSION.charging_cost; PARKING_SESSION.tariff_id (the tariff valid at entry); SPACE_OCCUPANCY_LOG.parking_space_id (the space at the time of the event, BR-20). Two further payment values can be derived but are kept on purpose, see BR-05.');
   p("**BR-05 Derived values are not stored.** The 16 derived attributes drawn as dashed ovals in the ERD are computed by queries or views: a session's duration and its state (Open or Closed); a reservation's state; whether a permit has expired; a payment's total amount; a coupon's use count; a corporate allocation's quota used; a waitlist position; whether a ticket is lost; an invoice's total (the sum of its lines); lot, level and zone capacity; a device's last service date; a violation's payment status; and a cash drawer session's expected balance. The previous status of a space is also computed, with LAG() over the occupancy log. Four values that could be derived are stored on purpose: PARKING_SPACE.space_status and DEVICE.parking_lot_id (kept correct by triggers), PAYMENT.tax_amount (the legally rounded receipt amount; its TAX rate row is frozen by R20) and PAYMENT_TRANSACTION.amount (the amount sent to the gateway, equal to the payment total). A data check recomputes the last two for every row.");
   p('**BR-06 Reservations.** End time is after start time; two reservations for one space may not overlap.');
   p("**BR-07 Vouchers.** A merchant voucher applies only to sessions in the merchant's lot.");
@@ -225,7 +226,7 @@ module.exports = function content(cfg) {
   p("**BR-14 Timing of tariff and events.** The tariff valid at entry is recorded on the session and used for the whole stay, even if a newer tariff becomes valid during it. Special events and holidays are evaluated at exit against the actual entry and exit times. A special event applies when the stay overlaps the event window at any time, including an event that starts after entry or ends before exit. The event's flat rate is charged once per stay, not per block. If several events overlap the stay, only the event that starts first applies.");
   if (prepaid) {
     p("**BR-15 Covered stays.** A session that uses an active permit for its lot owes no parking fee. A session that uses a reservation owes no parking fee for the reserved window, which was paid at booking; the minutes of the stay outside the window (early arrival or overstay) are charged by BR-01 as one stay of that length: the price band follows the total of those minutes, while the holiday factor, the peak surcharge and a special event are judged at the real time of each part. Charging cost, valet fee and lost-ticket penalty are always charged. When a session owes nothing, no payment is recorded for it.");
-        p('**BR-16 Booking, cancellation and no-show.** A reservation is Booked only when its booking payment has an Approved transaction; a reservation without an approved payment is not Booked and does not hold the space. A reservation cancelled before its start is refunded the amount paid (the quoted price plus tax) minus the cancellation penalty (a percentage of the quoted price, before tax), recorded as a refund of the reservation payment. A cancellation recorded after the start time (during the 30-minute grace period) releases the space but is treated as a no-show: it is not refunded. A no-show is not refunded. The space returns to Available 30 minutes after the window starts if no session has used the reservation (the grace period).');
+        p('**BR-16 Booking, cancellation and no-show.** A reservation is Booked only when its booking payment has an Approved transaction; a reservation without an approved payment is not Booked and does not hold the space. A reservation cancelled before its start is refunded the amount paid (the quoted price plus tax) minus the cancellation penalty (a percentage of the quoted price, before tax), recorded as a refund of the reservation payment. A cancellation recorded after the start time (during the 30-minute grace period) releases the space but is treated as a no-show: it is not refunded. The space returns to Available 30 minutes after the window starts if no session has used the reservation (the grace period).');
     p('**Example** (illustrative values): a reservation for 10:00 AM to 1:00 PM was paid 90.00 EGP at booking. The car enters at 10:05 AM and exits at 2:00 PM. The session owes only the 60 minutes after 1:00 PM, priced by BR-01, plus any extras.');
   } else if (deposit) {
     p('**BR-15 Covered stays.** A session that uses an active permit for its lot owes no parking fee. A session that uses a reservation owes the full fee by BR-01, minus the booking fee paid at booking. Charging cost, valet fee and lost-ticket penalty are always charged. When a session owes nothing, no payment is recorded for it.');
@@ -238,7 +239,7 @@ module.exports = function content(cfg) {
   p("**BR-18 Cash refunds.** A refund of a cash payment is paid out at the cash drawer that took the payment, so the drawer session's expected balance is its opening balance plus its cash payments minus the cash refunds of those payments (report 14).");
 
   h2('5.2 Lifecycle and state rules');
-  p('States marked derived are computed from dates or related rows and are not stored (BR-05). The transition rules below are enforced as follows: the rules in section 6 (R01 to R27) by database triggers; the rest, such as "a closed session is never reopened", "exit requires an approved payment or an override", "Lost and Void are final" and the permit and reservation status changes, by the screens of the GUI and by the kiosk package (PKG_KIOSK), which only closes a stay after its payment is saved. A person with direct UPDATE rights on a table (the cashier on PARKING_SESSION.exit_time) is trusted to follow them; making these final transitions trigger-proof is listed as a known limit in the Bonus report.');
+  p('States marked derived are computed from dates or related rows and are not stored (BR-05). The transition rules below are enforced as follows: the rules in section 6 by database triggers (R01 to R27, except R23, which the application keeps); the rest, such as "a closed session is never reopened", "exit requires an approved payment or an override", "Lost and Void are final" and the permit and reservation status changes, by the screens of the GUI and by the kiosk package (PKG_KIOSK), which only closes a stay after its payment is saved. A person with direct UPDATE rights on a table (the cashier on PARKING_SESSION.exit_time) is trusted to follow them; making these final transitions trigger-proof is listed as a known limit in the Bonus report.');
   table(['Object', 'States', 'Allowed transitions and rules'], [
     ['Parking space', 'Available, Reserved, Occupied, Blocked, Out of service (stored)', 'Available to Reserved when a reservation window starts; Available or Reserved to Occupied on entry; Reserved back to Available on cancellation or at the end of the 30-minute grace period (BR-16); Occupied to Available on exit. Available to Blocked when a space block starts; Available to Out of service when a maintenance task for the space is opened. A space block or a maintenance task never evicts a vehicle: an occupied space keeps showing Occupied and becomes Blocked or Out of service when the vehicle exits. A block cannot be created over a space that has an active reservation in the same period until that reservation is cancelled. Blocked returns to Available when the block ends; Out of service returns to Available when the maintenance task is completed. Every change is logged (FR-12).'],
     ['Parking session', 'Open, Closed (derived from the exit time)', 'A session is Open from entry until an exit time is recorded, then Closed. Exit requires an approved payment for the session when it owes an amount (BR-02, BR-15), or a gate override recorded with an authorizing employee. A Closed session is never reopened.'],
@@ -333,31 +334,15 @@ module.exports = function content(cfg) {
 
   // ---------- 7 ----------
   h1('7. Non-Functional Requirements');
-  let nfr;
-  const nfrHead = [
+  const nfr = [
     'Data integrity: a primary key on every table, foreign keys for every relationship, NOT NULL on mandatory columns, and UNIQUE and CHECK constraints on every column with a restricted domain; the schema is in 3NF, and the deliberate snapshots and cached values are the ones listed in BR-04 and BR-05',
-  ];
-  const nfrTail = [
     'Passwords are stored as hashes, never as plain text (SHA-256 salted with the user name, computed inside Oracle; a production system would use a slow key-derivation function)',
-    'Sensitive actions are written to AUDIT_LOG by triggers',
+    'Changes to prices, fines, refunds, payment amounts and account status are written to AUDIT_LOG by triggers on 30 tables; failed sign-ins are written by the login package',
     "Times are stored in the lot's local time (plain TIMESTAMP and DATE); CITY holds the time-zone name, used when times from different countries are shown or compared",
     'Every table holds realistic sample data (Egyptian and Saudi names, cities and addresses; EGP and SAR amounts), so every report returns results. Small reference tables hold 2 to 7 rows. The 8 core tables, which the GUI edits, hold from 4 rows (PARKING_LOT) to about 1,200 rows (PARKING_SESSION): PARKING_LOT, PARKING_SPACE, VEHICLE, CUSTOMER, PARKING_SESSION, RESERVATION, MONTHLY_PERMIT and PAYMENT',
-    'Scripts run cleanly on Oracle in order: create, constraints, sample data, views, roles',
+    'Scripts run without errors on Oracle in this order: tables, constraints, indexes, triggers, sample data, exit-fee function, audit, views, roles, lot map, kiosk, optimizer statistics, users and synonyms',
+    'Foreign keys and the columns used by the reports are indexed (82 foreign-key indexes and 12 query-optimization indexes); optimizer statistics are gathered after loading; the Bonus report shows 28 EXPLAIN PLAN cases (full scan against index, join methods, sorting)',
   ];
-  if (cfg.nfr === 'keep') {
-    nfr = [nfrHead[0],
-      'Space status queries and the fee calculation answer in under 2 seconds on a load-test dataset of at least 100,000 sessions, 500,000 occupancy log rows and 100,000 payments',
-      'Indexes on foreign keys and on columns used in WHERE and JOIN clauses, verified with execution plans on the load-test dataset',
-      ...nfrTail,
-      'A script generates the load-test dataset; the small hand-written sample data is kept for demonstration'];
-  } else if (cfg.nfr === 'cut') {
-    nfr = [nfrHead[0], ...nfrTail];
-  } else {
-    nfr = [nfrHead[0],
-      'Indexes on foreign keys and on columns used in the WHERE and JOIN clauses of the reports',
-      'For one report, the execution plan (EXPLAIN PLAN) is shown before and after its index is created',
-      ...nfrTail];
-  }
   table(['ID', 'Requirement'], nfr.map((t, i) => ['NFR-' + String(i + 1).padStart(2, '0'), t]), [1200, 8546]);
 
   // ---------- 8 ----------
@@ -391,24 +376,26 @@ module.exports = function content(cfg) {
 
   // ---------- 9 ----------
   h1('9. Report Requirements');
-  p('Each report is written in SQL (DQL) with a screenshot of its output and its relational algebra, using the operators taught in the course: selection, projection, rename, joins (including outer joins), set operations, division and aggregate functions with grouping (ℱ). Relational algebra has no sorting operator, so an ORDER BY in a report only arranges the output and is not part of its relational algebra; computed columns (ratios, CASE labels) are noted beside the expression.');
+  p('Each report is written in SQL (DQL) with a screenshot of its output and its relational algebra, using the operators taught in the course: selection, projection, rename, joins (including outer joins), set operations, division and aggregate functions with grouping (ℱ). Relational algebra has no sorting operator, so an ORDER BY in a report only arranges the output and is not part of its relational algebra; computed columns (ratios, CASE labels) are noted beside the expression. There are 16 reports; report 3 has a daily and a monthly part (3a, 3b) and report 9 has a second query (9b).');
   table(['#', 'Report', 'SQL features'], [
     ['1', 'Current occupancy per lot and zone', 'JOIN, GROUP BY, COUNT'],
-    ['2', 'Occupancy rate by hour of day per lot', 'Sessions, CROSS JOIN with generated hours, LEFT JOIN, GROUP BY, aggregate'],
-    ['3', 'Daily and monthly revenue per lot', 'SUM, GROUP BY, HAVING'],
+    ['2', 'Entries per hour of day per lot', 'JOIN, GROUP BY, COUNT, TO_CHAR'],
+    ['3a', 'Daily revenue per lot, last 14 days', 'JOIN, SUM, COUNT, GROUP BY, date condition'],
+    ['3b', 'Monthly revenue per lot, months above 1,000', 'JOIN, SUM, GROUP BY, HAVING'],
     ['4', 'Revenue per country in EGP', 'JOIN with exchange rates'],
     ['5', 'Revenue by vehicle type and space type', 'Multi-table JOIN'],
     ['6', 'Busiest lot(s): the lot(s) with the highest number of sessions', 'GROUP BY, COUNT, MAX in a subquery, JOIN'],
-    ['7', "Sessions longer than their lot's average", 'Nested subquery'],
+    ['7', "Sessions longer than twice their lot's average", 'Correlated subquery, AVG'],
     ['8', 'Customers with a permit and a reservation', 'INTERSECT'],
     ['9', 'Vehicles registered but never parked', 'MINUS'],
+    ['9b', 'Vehicles that parked in every lot of Egypt', 'Relational division (double NOT EXISTS)'],
     ['10', 'Contact list of customers and employees', 'UNION'],
     ['11', 'Reservation no-show rate', 'Outer JOIN, CASE'],
     ['12', 'Permits expiring in 30 days', 'Date conditions'],
     ['13', 'Unpaid violations', 'NOT EXISTS'],
     ['14', 'Cashier drawer variance: counted vs expected (opening + cash payments - cash refunds, BR-18)', 'JOIN, SUM'],
-    ['15', "Refunds by payment method: each REFUND joined to its PAYMENT's method", 'JOIN, GROUP BY, ratio'],
-    ['16', "Under-used lots: average occupancy over the last 30 days below 40%, shown with the district's demand level and the suggestion to lower the prices of the lot's current tariff rules by 10% (a suggestion only; no price is changed)", 'Subquery, aggregate, HAVING'],
+    ['15', "Refunds by lot and payment method: each REFUND joined to its PAYMENT's method", 'JOIN, LEFT JOIN, GROUP BY, ratio'],
+    ['16', "Under-used lots: average occupancy over the last 30 days below 40%, shown with the first-hour price of the lot's current tariff and the same price lowered by 10% (a suggestion only; no price is changed)", 'WITH step, LEFT JOIN, COUNT(DISTINCT)'],
   ], [700, 5546, 3500]);
 
   // ---------- 10 ----------
@@ -416,14 +403,14 @@ module.exports = function content(cfg) {
   table(['Phrase in the project description', 'Requirements', 'Main entities'], [
     ['Parking facilities, spaces', 'FR-06 to FR-14', 'PARKING_LOT, PARKING_LEVEL, PARKING_ZONE, PARKING_SPACE'],
     ['Vehicles', 'FR-31 to FR-33', 'VEHICLE_TYPE, VEHICLE_MODEL, VEHICLE'],
-    ['Available and occupied spots across multiple lots, in real time', 'FR-11, FR-12, FR-16, FR-66', 'SENSOR, SPACE_OCCUPANCY_LOG'],
+    ['Available and occupied spots across multiple lots, in real time', 'FR-11, FR-12, FR-16, FR-66, FR-72', 'SENSOR, SPACE_OCCUPANCY_LOG, view V_LOT_MAP'],
     ['Issues entry tickets', 'FR-40, FR-41, FR-43', 'PARKING_SESSION, TICKET'],
     ['Fees by duration and vehicle type', 'FR-35, FR-36, FR-45, BR-01', 'TARIFF, TARIFF_RULE, VEHICLE_TYPE_RATE'],
     ['Reservations for premium or monthly parking', 'FR-09, FR-46 to FR-51, BR-15, BR-16', 'SPACE_TYPE, RESERVATION, MONTHLY_PERMIT'],
     ['Records all payment transactions', 'FR-52 to FR-58', 'PAYMENT, PAYMENT_TRANSACTION'],
     ['Occupancy analytics and revenue reports', 'FR-66 to FR-68', 'SPACE_OCCUPANCY_LOG, PAYMENT'],
     ['Optimize utilization and pricing', 'FR-05, FR-37, FR-38, FR-68', 'DISTRICT, PEAK_PERIOD, SPECIAL_EVENT'],
-    ['Bonus: GUI with all DML, enhancements, views and synonyms, user control', 'FR-21, FR-42, FR-63 to FR-65, FR-69 to FR-71', 'USER_ACCOUNT, report views, AUDIT_LOG, PKG_KIOSK'],
+    ['Bonus: GUI with all DML, enhancements, views and synonyms, user control', 'FR-21, FR-42, FR-63 to FR-65, FR-69 to FR-72, NFR-07', 'USER_ACCOUNT, report views, AUDIT_LOG, PKG_KIOSK, V_LOT_MAP'],
   ], [3200, 2900, 3646]);
   p('Premium parking is a space type with a higher price multiplier (FR-09). A customer reserves a premium space like any other space, and the quoted price applies its multiplier (FR-46).');
 
@@ -442,13 +429,14 @@ module.exports = function content(cfg) {
     ['Corporate billing', "The allocation's monthly fee is an invoice line on the corporate account's invoice (BR-12)"],
     ['Multivalued attributes', 'Operator and customer phones, violation and incident photos, each in its own table'],
   ];
-  if (cfg.nfr === 'keep') rows11.push(['Performance', 'Verified on a generated load-test dataset (NFR-02, NFR-03, NFR-09)']);
-  else if (cfg.nfr !== 'cut') rows11.push(['Performance', 'Shown with indexes and one before-and-after execution plan; no load test (NFR-02, NFR-03)']);
   rows11.push(
+    ['Performance', 'Indexes, optimizer statistics and execution plans shown in the Bonus report; no load test (NFR-07)'],
     ['GUI users', 'Staff and customers; USER_ACCOUNT keeps both links'],
     ['Plan coverage', 'One lot per plan'],
     ['Tariff link', 'Tariff belongs to a zone'],
-    ['ERD notation', 'Chen notation as in Elmasri and the labs: entities as rectangles, relationships as diamonds, attributes as ovals. Cardinality ratios 1, N and M are written on each line; a double line is total participation and a single line partial participation. Key attributes are underlined. A weak entity is a double rectangle with its partial key underlined with a dashed line and a double-diamond identifying relationship. A multivalued attribute is a double oval, a derived attribute a dashed oval, and a composite attribute has its component ovals attached. Role names are written only on recursive relationships. The DEVICE specialization is drawn with a circle marked "d" (disjoint) and subset marks on the subclass lines (EER, Elmasri ch. 4)'],
+    ['ERD notation', 'Chen notation as in Elmasri and the labs: 1, N and M ratios on the lines, double lines for total participation, a circle marked "d" for the disjoint DEVICE specialization (EER, Elmasri ch. 4); the legend on the R2 sheet explains every symbol'],
+    ['Kiosk QR pass', 'The QR text holds the customer number and the plate and is not an access credential, so it needs no permit (FR-71, FR-28)'],
+    ['Live lot map', 'A read-only view over the same status function the triggers use, so the map cannot disagree with the database (FR-72)'],
     ['DBMS', 'Oracle'],
     ['Team size', 'Six members, approved by the TA (A-4)'],
   );
