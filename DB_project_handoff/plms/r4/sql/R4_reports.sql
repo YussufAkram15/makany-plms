@@ -1,4 +1,4 @@
--- PLMS R4: the 16 DQL reports (Oracle). Run as PARKING after r3/sql/01-05. Each report is a SELECT; nothing is changed.
+-- PLMS R4: 18 DQL queries in 16 numbered reports (Oracle). Run as PARKING after r3/sql/01-05. Each report is a SELECT; nothing is changed.
 -- Reports 3a and 3b are the daily and monthly halves of report 3. Generated from r4/build/reports_def.py.
 SET PAGESIZE 100 LINESIZE 220
 
@@ -107,7 +107,7 @@ ORDER BY vt.type_name, st.type_name;
 -- ===== Report 6: Busiest lot(s) =====
 -- The lot, or the lots in a tie, with the most parking sessions. Relational algebra has no ORDER BY or top-N, so the highest count is found
 -- with MAX.
--- SQL features: GROUP BY, COUNT, MAX in a subquery, JOIN
+-- SQL features: WITH step, GROUP BY, COUNT, MAX in a subquery, JOIN
 WITH sessions_per_lot AS (
   SELECT lv.parking_lot_id, COUNT(*) AS sessions
   FROM parking_session s
@@ -123,7 +123,7 @@ WHERE x.sessions = (SELECT MAX(sessions) FROM sessions_per_lot);
 -- ===== Report 7: Sessions longer than twice their lot's average =====
 -- Closed sessions that lasted more than twice the average closed session of the same lot. They point to unusual stays, for example a lost
 -- ticket or an overstay.
--- SQL features: Nested (correlated) subquery, AVG, JOIN
+-- SQL features: WITH step, nested (correlated) subquery, AVG, JOIN
 WITH ses AS (
   SELECT s.parking_session_id, lv.parking_lot_id, s.entry_time, s.exit_time,
          (CAST(s.exit_time AS DATE) - CAST(s.entry_time AS DATE)) * 1440 AS minutes
@@ -143,7 +143,7 @@ ORDER BY x.minutes DESC;
 -- ===== Report 8: Customers with a permit and a reservation =====
 -- Customers who have ever held a monthly permit (expired or cancelled ones count too) and have ever made a reservation (cancelled ones count
 -- too). They are good targets for a combined offer.
--- SQL features: INTERSECT, IN, JOIN
+-- SQL features: INTERSECT, IN
 SELECT c.customer_id, c.first_name, c.last_name, c.email
 FROM customer c
 WHERE c.customer_id IN (
@@ -247,7 +247,7 @@ ORDER BY mp.end_date;
 -- ===== Report 13: Unpaid violations =====
 -- Violations with no payment recorded yet, with the vehicle, the lot and the number of days since they were issued. The enforcement officer
 -- uses it to follow up on fines.
--- SQL features: NOT EXISTS, JOIN of 5 tables
+-- SQL features: NOT EXISTS, JOIN of 4 tables
 SELECT v.violation_id, vt.type_name AS violation, ve.plate_number, l.lot_name,
        v.issued_at, v.fine_amount,
        TRUNC(SYSDATE) - TRUNC(v.issued_at) AS days_open
@@ -260,7 +260,7 @@ ORDER BY v.issued_at;
 
 -- ===== Report 14: Cashier drawer variance =====
 -- For each closed cash drawer session whose count is off: the money counted at closing against the expected balance (opening balance + cash
--- payments − cash refunds, BR-18). The finance officer investigates the differences.
+-- payments − cash refunds, SRS business rule BR-18). The finance officer investigates the differences.
 -- SQL features: JOINs, two derived tables (subqueries in FROM), inline view, SUM, outer join
 SELECT x.cash_drawer_session_id, x.cashier, x.lot_name, x.counted_balance, x.expected,
        x.counted_balance - x.expected AS variance

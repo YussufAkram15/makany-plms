@@ -143,8 +143,10 @@ for p in payments:
     if p["payment_id"] in refunded:
         x[2] += 1
         x[3] += refunded[p["payment_id"]]
-want15 = sorted((c, m, x[0], round(x[1], 2), x[2], round(x[3], 2)) for (c, m), x in agg.items())
-got15 = sorted((r[0], r[1], r[2], round(float(r[3]), 2), r[4], round(float(r[5]), 2)) for r in rows(SQL["15"]))
+def pct15(paid, ref):
+    return round(100 * ref / paid, 2) if paid else None      # refund_pct of the printed RESULT step
+want15 = sorted((c, m, x[0], round(x[1], 2), x[2], round(x[3], 2), pct15(x[1], x[3])) for (c, m), x in agg.items())
+got15 = sorted((r[0], r[1], r[2], round(float(r[3]), 2), r[4], round(float(r[5]), 2), None if r[6] is None else round(float(r[6]), 2)) for r in rows(SQL["15"]))
 cmp("report 15 (by lot and method)", got15, want15)
 
 # 11: reservation counters per lot

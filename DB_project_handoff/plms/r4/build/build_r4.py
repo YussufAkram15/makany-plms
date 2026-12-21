@@ -95,7 +95,7 @@ for rp in REPORTS:
 json.dump({k: {"rows": v["rows"], "secs": v["secs"]} for k, v in results.items()}, open(os.path.join(R4, "build", "last_run.json"), "w"), indent=1)
 
 # ----------------------------------------------------------------- SQL file
-out = ["-- PLMS R4: the 16 DQL reports (Oracle). Run as PARKING after r3/sql/01-05. Each report is a SELECT; nothing is changed.\n",
+out = ["-- PLMS R4: 18 DQL queries in 16 numbered reports (Oracle). Run as PARKING after r3/sql/01-05. Each report is a SELECT; nothing is changed.\n",
        "-- Reports 3a and 3b are the daily and monthly halves of report 3. Generated from r4/build/reports_def.py.\n", "SET PAGESIZE 100 LINESIZE 220\n"]
 for rp in REPORTS:
     purpose = "\n".join("-- " + ln for ln in textwrap.wrap(rp["purpose"], 140))          # wrapped, so the whole comment fits in the SQL Developer window
@@ -313,45 +313,48 @@ sp = doc.add_paragraph()
 sr = sp.add_run("Database Systems (CNC 314)  ·  E-JUST  ·  Fall 2026  ·  Oracle Database Free, schema PARKING")
 sr.font.size = Pt(9)
 sr.font.color.rgb = RGBColor(0x6E, 0x76, 0x80)
-doc.add_paragraph("These are the 16 reports we wrote for the Oracle database (schema PARKING). Report 3 has a daily and a monthly part (3a and 3b), "
-                  "and report 9 has a second query (9b). Every report shows its purpose, the SQL, the relational algebra and the result. The results come from the sample data, with dates around 18 Dec 2026.")
+doc.add_paragraph("These are 18 queries in 16 numbered reports, written for the Oracle database (schema PARKING). Report 3 has a daily and a monthly part (3a and 3b), "
+                  "and report 9 has a second query (9b). Every query is shown with its purpose, the SQL, the relational algebra and the result. The sample data has dates around 18 Dec 2026; the screenshots were taken on 20 Dec 2026.")
 doc.add_heading("The reports at a glance", 1)
 table([["Report", "Title", "SQL features"]] + [[str(r_["n"]), r_["title"], r_["features"]] for r_ in REPORTS], [16, 72, 92], size=8, keep_together=False)
 doc.add_heading("How to read this document", 1)
 for t in ["The algebra of each report is written as numbered steps. A step gives a name to a result (the arrow ←). Under every formula there is a sentence in plain words, and a line for any computed column.",
           "Relational algebra has no sorting, so ORDER BY is not part of the algebra. It only arranges the output.",
-          ("The result of each report is a SQL Developer screenshot. Reports 3a, 11, 12, 13 and 16 use today's date, so another day gives other rows." if all(os.path.exists(os.path.join(R4, "sqldeveloper", f"report_{r['n']}.png")) for r in REPORTS) else
-           "The result of each report is a screenshot of the query result in SQL Developer. Reports 3a, 11, 12, 13 and 16 use today's date, so another day gives other rows."),
+          ("The result of each report is a SQL Developer screenshot. Reports 3a, 11, 12 and 16 compare with today's date, so another day can give other rows. In report 13 only the days_open column changes. The screenshots were taken on 20 Dec 2026." if all(os.path.exists(os.path.join(R4, "sqldeveloper", f"report_{r['n']}.png")) for r in REPORTS) else
+           "The result of each report is a screenshot of the query result in SQL Developer. Reports 3a, 11, 12 and 16 compare with today's date, so another day can give other rows. In report 13 only the days_open column changes. The screenshots were taken on 20 Dec 2026."),
           "Money is in each lot's own currency (EGP in Egypt, SAR in Saudi Arabia), except where a report says EGP.",
-          "How we checked the algebra: one script redoes the algebra of the 18 queries by hand in Python, from the raw tables, and compares it with the rows the SQL returns. "
+          "Extended operators: the left outer join (⟕) comes from the relational algebra lab, not from Lecture 10, and some steps project a column they compute (hour_of_day, pay_day, month, minutes, holder). "
+          "That is the generalised projection of Elmasri, chapter 8. Every such column has a line that starts with Computed.",
+          "How we checked the algebra: for each of the 18 queries we recomputed the algebra in Python from the raw tables, and it returns the same rows as the SQL. "
           "A second script checks that every natural join (*) joins only on the columns we mean."]:
     doc.add_paragraph(t, style="List Bullet")
 SYMS = [["Symbol", "Meaning", "In SQL"],
         ["σ", "select the rows that meet a condition", "WHERE (HAVING after a grouping)"], ["π", "keep only some columns", "the SELECT list"],
         ["ρ", "rename a table or its columns", "AS"], ["∪   ∩   −", "union, intersection, difference", "UNION, INTERSECT, MINUS"],
         ["×", "cross product: every row with every row", "CROSS JOIN"], ["⋈   *", "join; * is a natural join, on the columns that have the same name", "JOIN ... ON"],
-        ["⟕", "left outer join: keeps every row of the left side", "LEFT JOIN"],
+        ["⟕", "left outer join: keeps every row of the left side (extended operator, from the RA lab)", "LEFT JOIN"],
         ["ℱ", "grouping and aggregate: the grouping columns are written before the ℱ, the functions after it", "GROUP BY with SUM, COUNT, AVG, MAX"],
         ["÷", "division: the rows that are paired with every row of the second table", "double NOT EXISTS"], ["←", "gives a name to a result", "WITH ... AS"]]
 table(SYMS, [26, 100, 54], picture_col=0)
 doc.add_heading("Coverage of the required features", 1)
 cov = [["Required by the spec", "Where"], ["Aggregates (SUM, COUNT, AVG, MAX) and GROUP BY", "1, 2, 3a, 3b, 4, 5, 6, 7, 11, 14, 15, 16"], ["HAVING", "3b"],
-       ["Joins of 3 or more tables", "1, 2, 3a, 3b, 4, 5, 6, 7, 9, 11, 12, 13, 14, 15, 16"], ["Outer join (LEFT JOIN)", "4, 10, 11, 12, 14, 15, 16"], ["UNION", "10"],
-       ["INTERSECT", "8"], ["MINUS", "9"], ["NOT EXISTS", "13"], ["Subqueries", "4 (scalar subquery for the EGP currency), 6 (MAX in a subquery), 7 (correlated AVG), 8 and 9 (IN with INTERSECT / MINUS), 11, 14 and 15 (derived tables in FROM), 16 (WITH step)"],
-       ["LIKE / BETWEEN / IN / IS NULL", "10 (LIKE), 12 (BETWEEN, IN), 8 (IN, IS NOT NULL), 11 (IS NULL, in the CASE counters)"], ["Date conditions", "3a, 12, 13, 16"], ["ORDER BY", "most reports (presentation only)"],
+       ["Joins of 3 or more tables", "1, 2, 3a, 3b, 4, 5, 6, 7, 9, 9b, 11, 12, 13, 14, 15, 16"], ["Outer join (LEFT JOIN)", "4, 10, 11, 12, 14, 15, 16"], ["UNION", "10"],
+       ["INTERSECT", "8"], ["MINUS", "9"], ["NOT EXISTS", "9b, 13"], ["Subqueries", "4 (scalar subquery for the EGP currency), 6 (MAX in a subquery), 7 (correlated AVG), 8 and 9 (IN with INTERSECT / MINUS), 11, 14 and 15 (derived tables in FROM), 13 and 9b (NOT EXISTS), 6, 7 and 16 (WITH step)"],
+       ["LIKE / BETWEEN / IN / IS NULL", "10 (LIKE), 12 (BETWEEN, IN), 8 (IN, IS NOT NULL), 11 (IS NULL, in the CASE counters)"], ["Date conditions", "3a, 11, 12, 16 (13 shows the age of each violation)"], ["ORDER BY", "most reports (presentation only)"],
        ["Division (÷)", "9b (vehicles that parked in every lot of Egypt: double NOT EXISTS in SQL, ÷ in the algebra)"]]
 table(cov, [62, 118])
 doc.add_heading("Helper definitions used by several reports", 1)
-doc.add_paragraph("Several reports start from the same results, so we define them once here. LOT_OF_SPACE is also used directly in reports 2, 6, 7 and 16.")
+doc.add_paragraph("Several reports start from the same results, so we define them once here. LOT_OF_SPACE is also used directly in reports 2, 5, 6, 7, 9b and 16.")
 for name, intro_, items in SHARED:
     doc.add_heading(name, 3)
     if intro_:
         doc.add_paragraph(intro_)
     steps(items)
 
+SHOT_ROWS = json.load(open(os.path.join(R4, "sqldeveloper", "rows.json")))     # row counts at the time of the screenshots (20 Dec 2026)
 for rp in REPORTS:
-    doc.add_page_break()
     h = doc.add_heading(f"Report {rp['n']}: {rp['title']}", 1)
+    h.paragraph_format.page_break_before = True                                # not add_page_break(): that left an empty page when the previous caption filled its page
     border_bottom(h)
     p = doc.add_paragraph()
     p.add_run("Purpose. ").bold = True
@@ -370,9 +373,18 @@ for rp in REPORTS:
         r.italic = True
         r.font.size = Pt(8.5)
     doc.add_heading("Output", 3)
-    res = results[str(rp["n"])]
-    shot = os.path.join(R4, "sqldeveloper", f"report_{rp['n']}.png")        # a real SQL Developer screenshot, when the team has put one here
+    res = dict(results[str(rp["n"])])
+    shot = os.path.join(R4, "sqldeveloper", f"report_{rp['n']}.png")
+    if os.path.exists(shot) and str(rp["n"]) in SHOT_ROWS:                  # the caption must describe the screenshot, not the database of today
+        if SHOT_ROWS[str(rp["n"])] != res["rows"]:
+            print(f"note: report {rp['n']} returns {res['rows']} rows today; the screenshot of 20 Dec shows {SHOT_ROWS[str(rp['n'])]}")
+        res["rows"] = SHOT_ROWS[str(rp["n"])]        # a real SQL Developer screenshot, when the team has put one here
     pic = tidy_shot(shot, os.path.join(TIDY, os.path.basename(shot))) if os.path.exists(shot) else res["img"]
+    if os.path.exists(shot):                                                  # cut the empty right side, so the picture prints larger
+        im_ = Image.open(pic).convert("RGB"); g_ = im_.convert("L")
+        right = max(x for x in range(min(im_.width, 1340)) if min(g_.crop((x, 0, x + 1, im_.height)).getdata()) < 150)
+        right = min(im_.width, max(right + 30, 600))
+        im_.crop((0, 0, right, im_.height)).save(pic)
     doc.add_picture(pic, width=Mm(min(180, max(110, Image.open(pic).width * 0.2))))
     doc.paragraphs[-1].paragraph_format.keep_with_next = True               # the caption stays on the page of its picture
     cap = doc.add_paragraph(f"Report {rp['n']}: {res['rows']} row(s) returned." + (f" The screenshot shows only the first rows that fit in the SQL Developer grid; the query returns all {res['rows']}." if res["rows"] > 15 else ""))

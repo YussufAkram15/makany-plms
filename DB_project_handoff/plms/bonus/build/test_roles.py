@@ -105,7 +105,7 @@ try:
     cc2.cursor().callproc("PARKING.PKG_PLMS.LOGIN", [att, APP_PW])
     res.append(("an attendant account signs in from DEMO_CASHIER", "refused", "FAIL", "accepted"))
 except oracledb.DatabaseError as e:
-    res.append(("an attendant account signs in from DEMO_CASHIER", "refused", "PASS" if "ORA-20100" in str(e) else "FAIL", str(e).split("\n")[0][:60]))
+    res.append(("an attendant account signs in from DEMO_CASHIER", "refused", "PASS" if "ORA-20100" in str(e) else "FAIL", str(e).split("\n")[0][:140]))
 # ---------------- ROLE_ENFORCEMENT
 c = conn("DEMO_ENFORCE")
 ids = P.cursor().execute("SELECT (SELECT MIN(violation_type_id) FROM violation_type), (SELECT MIN(vehicle_id) FROM vehicle), (SELECT MIN(parking_lot_id) FROM parking_lot), (SELECT MIN(employee_id) FROM employee) FROM dual").fetchone()
@@ -161,14 +161,14 @@ try:
     c2.cursor().callproc("PARKING.PKG_PLMS.LOGIN", [cust_user, "wrong password"])
     res.append(("login with a wrong password", "refused", "FAIL", "accepted"))
 except oracledb.DatabaseError as e:
-    res.append(("login with a wrong password is refused (ORA-20100)", "refused", "PASS" if "ORA-20100" in str(e) else "FAIL", str(e).split("\n")[0][:80]))
+    res.append(("login with a wrong password is refused (ORA-20100)", "refused", "PASS" if "ORA-20100" in str(e) else "FAIL", str(e).split("\n")[0][:140]))
 # round 3: an Oracle user can only sign in as an account of its own kind (R-01), and a manager cannot change job roles (R-02)
 cm = conn("DEMO_MANAGER")
 try:
     cm.cursor().callproc("PARKING.PKG_PLMS.LOGIN", ["emp001", APP_PW])
     res.append(("a manager's Oracle session signs in as the head-office administrator account", "refused", "FAIL", "accepted"))
 except oracledb.DatabaseError as e:
-    res.append(("a manager's Oracle session signs in as the head-office administrator account", "refused", "PASS" if "ORA-20100" in str(e) else "FAIL", str(e).split("\n")[0][:80]))
+    res.append(("a manager's Oracle session signs in as the head-office administrator account", "refused", "PASS" if "ORA-20100" in str(e) else "FAIL", str(e).split("\n")[0][:140]))
 login(cm, mgr_user)
 mc = cm.cursor()
 mc.execute("SELECT employee_id FROM parking.mgr_employee WHERE job_role <> 'ADMIN' FETCH FIRST 1 ROWS ONLY")
@@ -177,14 +177,14 @@ try:
     mc.execute("UPDATE parking.mgr_employee SET job_role = 'ADMIN' WHERE employee_id = :e", e=emp_any)
     res.append(("a lot manager gives an employee the job role ADMIN", "refused", "FAIL", f"rows {mc.rowcount}"))
 except oracledb.DatabaseError as e:
-    res.append(("a lot manager gives an employee the job role ADMIN", "refused", "PASS" if "ORA-20120" in str(e) else "FAIL", str(e).split("\n")[0][:80]))
+    res.append(("a lot manager gives an employee the job role ADMIN", "refused", "PASS" if "ORA-20120" in str(e) else "FAIL", str(e).split("\n")[0][:140]))
 cm.rollback()
 # round 3 security: no direct connection as a role user; lock-out after five wrong passwords; manager scope
 try:
     oracledb.connect(user="DEMO_ADMIN", password=DP, dsn=DSN)
     res.append(("connecting directly as DEMO_ADMIN with the demo password", "refused", "FAIL", "accepted"))
 except oracledb.DatabaseError as e:
-    res.append(("connecting directly as DEMO_ADMIN with the demo password", "refused", "PASS" if "ORA-01017" in str(e) else "FAIL", str(e).split("\n")[0][:80]))
+    res.append(("connecting directly as DEMO_ADMIN with the demo password", "refused", "PASS" if "ORA-01017" in str(e) else "FAIL", str(e).split("\n")[0][:140]))
 other = val(P, "SELECT username FROM user_account WHERE customer_id IS NOT NULL AND username <> :u ORDER BY user_account_id FETCH FIRST 1 ROWS ONLY", u=cust_user)
 cl = conn("DEMO_CUSTOMER")
 for _ in range(5):
@@ -194,7 +194,7 @@ try:
     cl.cursor().callproc("PARKING.PKG_PLMS.LOGIN", [other, APP_PW])
     res.append(("the right password after five wrong ones is refused (account locked for 15 minutes)", "refused", "FAIL", "accepted"))
 except oracledb.DatabaseError as e:
-    res.append(("the right password after five wrong ones is refused (account locked for 15 minutes)", "refused", "PASS" if "ORA-20100" in str(e) else "FAIL", str(e).split("\n")[0][:80]))
+    res.append(("the right password after five wrong ones is refused (account locked for 15 minutes)", "refused", "PASS" if "ORA-20100" in str(e) else "FAIL", str(e).split("\n")[0][:140]))
 P.cursor().execute("DELETE FROM audit_log WHERE audit_log_id > :b", b=AUDIT_BASE); P.commit()
 cl.cursor().callproc("PARKING.PKG_PLMS.LOGIN", [other, APP_PW])
 res.append(("the lock ends when the failures are older than 15 minutes (simulated by removing them)", "may", "PASS", "login accepted again"))

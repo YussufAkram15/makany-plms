@@ -1,8 +1,7 @@
 {
   "version": "1.2",
-  "date": "21 December 2026",
+  "date": "22 December 2026",
   "reservation": "prepaid",
-  "nfr": "cut",
   "ta": "",
   "ta_date": "",
   "lab": "",
@@ -57,10 +56,10 @@
     "4.5 Vehicles": "7",
     "4.6 Pricing": "7",
     "4.7 Sessions and tickets": "7",
-    "4.8 Reservations and monthly parking": "7",
+    "4.8 Reservations and monthly parking": "8",
     "4.9 Payments and finance": "8",
     "4.10 Violations, notifications and audit": "8",
-    "4.11 Reporting": "8",
+    "4.11 Reporting": "9",
     "4.12 Application": "9",
     "5. Business Rules": "9",
     "5.1 Pricing and payment rules": "9",
@@ -68,9 +67,9 @@
     "5.3 Operational rules": "12",
     "6. Data Requirements": "12",
     "7. Non-Functional Requirements": "15",
-    "8. Security and User Control": "15",
+    "8. Security and User Control": "16",
     "9. Report Requirements": "17",
-    "10. Traceability to the Official Description": "17",
+    "10. Traceability to the Official Description": "18",
     "11. Design Decisions Taken": "18"
   }
 }

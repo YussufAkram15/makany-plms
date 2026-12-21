@@ -8354,7 +8354,9 @@
     "PARKING_SPACE",
     "SPACE_OCCUPANCY_LOG",
     "SPACE_BLOCK",
-    "RESERVATION"
+    "RESERVATION",
+    "PARKING_SESSION",
+    "MAINTENANCE_TASK"
    ],
    "enforcement": "trigger + scheduled job",
    "object": "TRG_SPACE_STATUS"

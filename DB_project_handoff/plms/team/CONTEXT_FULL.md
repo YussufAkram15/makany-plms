@@ -36,7 +36,7 @@ How to build and run the database: `H/plms/README_database.md`. Every number bel
 
 | Part | State | Files (under `H/plms/`) |
 |---|---|---|
-| R1 SRS v1.2 | Fixed 19 Dec (rules R01-R27, FR-01 to FR-71). 18 pp. **Cover names, IDs, lab, leader, TA still blank** (`r1/build/config.json`, then `r1/build/make.sh`) | r1/Makany_SRS_v1.2.pdf/.docx |
+| R1 SRS v1.2 | Fixed 19 Dec (rules R01-R27, FR-01 to FR-72, NFR-01 to NFR-07). 19 pp. **Cover names, IDs, lab, leader, TA still blank** (`r1/build/config.json`, then `r1/build/make.sh`) | r1/Makany_SRS_v1.2.pdf/.docx |
 | R2 ERD | 12 A3 pages, Chen 1/N. Page 1 is dense: a group-map alternative was drawn but is not kept in the repository (ask the TA, question 13 in review/report.md) | r2/Makany_ERD_A3.pdf, plms_erd.drawio |
 | Mapping + 3NF | 78 tables, 433 columns, 132 FKs, 76 in 3NF (PAYMENT and PAYMENT_TRANSACTION below 3NF on purpose, stated in R3 6.3) | r3/Makany_mapping_A3.pdf, r3/Makany_R3_mapping_normalization.pdf/.docx |
 | R3 DDL + triggers + data | Built and tested in Oracle (Docker `plms-oracle`): 78 tables, 27 rules, ~8,900 sample rows (Egyptian and Saudi) | r3/sql/01..05, r3/build/ |
